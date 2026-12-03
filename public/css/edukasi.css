@@ -1,0 +1,21 @@
+/* =========================================================
+   SampahMap Palembang — Halaman Edukasi
+   (Sebagian besar styling edukasi ada di home.css)
+   File ini disiapkan untuk custom override jika diperlukan nanti.
+   ========================================================= */
+
+/* Jarak antar elemen edukasi */
+.edu-grid {
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+
+/* Responsif untuk teks di dalam kartu */
+.edu-card p {
+  line-height: 1.6;
+}
+
+/* Penyesuaian untuk list (Organik, Anorganik, B3) */
+.edu-list {
+  padding-left: 0;
+}

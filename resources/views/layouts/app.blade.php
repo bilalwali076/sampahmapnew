@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#F0FDF4">
+    <title>SampahMap Palembang</title>
+
+    <!-- Anti-Flash Theme -->
+    <script>
+    (function() {
+        const theme = localStorage.getItem('sm-theme');
+        if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+    })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Raleway:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pages.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/greenearth.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/edukasi.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/tentang.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lapor.css') }}">
+
+    <style>
+    /* 🔥 CSS SIDEBAR & LAYOUT MODERN */
+    .app-layout {
+        display: flex;
+        min-height: 100vh;
+        transition: all 0.3s ease;
+    }
+
+    .sidebar {
+        width: 260px;
+        background: #064E3B;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        height: 100vh;
+        left: 0;
+        top: 0;
+        z-index: 1000;
+        padding: 20px 0;
+        overflow-y: auto;
+        transition: transform 0.3s ease;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar.hide {
+        transform: translateX(-100%);
+    }
+
+    .main-content {
+        margin-left: 260px;
+        flex: 1;
+        width: calc(100% - 260px);
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s ease;
+        background: var(--bg);
+    }
+
+    .main-content.full {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .sidebar-header {
+        padding: 0 20px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: rgba(255, 255, 255, 0.7);
+        padding: 12px 20px;
+        text-decoration: none;
+        font-size: 0.95rem;
+        transition: 0.2s;
+        border-left: 4px solid transparent;
+    }
+
+    .sidebar-link:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .sidebar-link.is-active {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-left-color: #10B981;
+        font-weight: 600;
+    }
+
+    .sidebar-link svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    /* Tombol Hamburger */
+    .toggle-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: white;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+
+    .toggle-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .toggle-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    /* Header Atas */
+    .top-header {
+        display: flex;
+        padding: 15px 20px;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 900;
+    }
+
+    .top-header .toggle-btn {
+        color: var(--text);
+        background: var(--card-2);
+    }
+
+    .top-header .toggle-btn:hover {
+        background: var(--line);
+    }
+
+    .theme-toggle-btn {
+        background: var(--card-2);
+        border: none;
+        font-size: 1.2rem;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .theme-toggle-btn:hover {
+        background: var(--line);
+    }
+
+    /* Overlay */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .sidebar-overlay.show {
+        display: block;
+        opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+        .sidebar {
+            transform: translateX(-100%);
+        }
+
+        .sidebar.show {
+            transform: translateX(0);
+        }
+
+        .main-content {
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
+
+        .top-header {
+            padding: 15px;
+        }
+
+        .sidebar-overlay.show {
+            display: block;
+            opacity: 1;
+        }
+    }
+
+    /* 🔥 CSS BOTTOM NAV FULL WIDTH (Rata Kanan Kiri) */
+    .bottom-nav {
+        display: flex;
+        justify-content: space-around;
+        /* Bikin menu nyebar rata */
+        align-items: center;
+        background: var(--card);
+        /* Biar nyesuaiin tema gelap/terang */
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+        padding: 8px 0;
+        width: 100%;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        z-index: 990;
+        border-radius: 0;
+        /* Hapus lengkungan */
+    }
+
+    .bottom-nav .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none;
+        color: #888;
+        font-size: 0.75rem;
+        gap: 4px;
+        flex: 1;
+    }
+
+    .bottom-nav .nav-item.is-active {
+        color: #166534;
+        font-weight: bold;
+    }
+
+    .bottom-nav .nav-item svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .bottom-nav .nav-fab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none;
+        gap: 4px;
+        transform: translateY(-10px);
+        /* Tombol tengah agak naik */
+        flex: 1;
+    }
+
+    .bottom-nav .nav-fab .fab-icon {
+        background: #166534;
+        color: white;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        border: 4px solid var(--card);
+        box-shadow: 0 4px 10px rgba(22, 101, 52, 0.3);
+    }
+
+    .bottom-nav .nav-fab .fab-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .bottom-nav .nav-fab small {
+        color: #166534;
+        font-weight: bold;
+        margin-top: -4px;
+    }
+    </style>
+    @stack('css')
+</head>
+
+<body class="@yield('body_class')">
+
+    <div class="app-layout">
+        <!-- 🔥 SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a class="brand" href="{{ route('beranda') }}"
+                    style="text-decoration: none; color: white; display: flex; align-items: center; gap: 10px;">
+                    <svg class="brand-mark" viewBox="0 0 32 32" style="width: 32px; height: 32px;">
+                        <use href="#i-logo" />
+                    </svg>
+                    <span style="font-weight: 900; font-size: 1.2rem; letter-spacing: 0.5px;">SampahMap</span>
+                </a>
+                <button class="toggle-btn" id="closeSidebarDesktop" title="Tutup Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav" style="flex: 1;">
+                <!-- PROFIL SAYA PINDAH KE ATAS -->
+                @auth
+                <a class="sidebar-link {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
+                    href="{{ route('profile.edit') }}"><svg class="i">
+                        <use href="#i-user" />
+                    </svg> Profil Saya</a>
+                @endauth
+                <hr style="border-color: rgba(255,255,255,0.1); margin: 10px 20px;">
+
+                @if(auth()->check() && auth()->user()->role === 'dlh')
+                <a class="sidebar-link {{ request()->routeIs('dlh.dashboard') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.dashboard') }}"><svg class="i">
+                        <use href="#i-home" />
+                    </svg> Dashboard DLH</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.laporan') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.laporan') }}"><svg class="i">
+                        <use href="#i-list" />
+                    </svg> Verifikasi Laporan</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.monitoring') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.monitoring') }}"><svg class="i">
+                        <use href="#i-map" />
+                    </svg> Live Tracking</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.riwayat_rutin') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.riwayat_rutin') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Riwayat Rutin</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.kelola_zona') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.kelola_zona') }}"><svg class="i">
+                        <use href="#i-users" />
+                    </svg> Kelola Zona</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.users.index') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.users.index') }}"><svg class="i">
+                        <use href="#i-user" />
+                    </svg> Manajemen User</a>
+                <a class="sidebar-link {{ request()->routeIs('dlh.tps.index') ? 'is-active' : '' }}"
+                    href="{{ route('dlh.tps.index') }}"><svg class="i">
+                        <use href="#i-plus" />
+                    </svg> Tambah TPS</a>
+
+                @elseif(auth()->check() && auth()->user()->role === 'supir')
+                <a class="sidebar-link {{ request()->routeIs('supir.tugas_rutin') ? 'is-active' : '' }}"
+                    href="{{ route('supir.tugas_rutin') }}"><svg class="i">
+                        <use href="#i-home" />
+                    </svg> Tugas Rutin</a>
+                <a class="sidebar-link {{ request()->routeIs('supir.tugas_laporan') ? 'is-active' : '' }}"
+                    href="{{ route('supir.tugas_laporan') }}"><svg class="i">
+                        <use href="#i-map" />
+                    </svg> Tugas Warga</a>
+                <a class="sidebar-link" href="#"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Riwayat Tugas</a>
+
+                @elseif(auth()->check() && auth()->user()->role === 'masyarakat')
+                <a class="sidebar-link {{ request()->routeIs('beranda') ? 'is-active' : '' }}"
+                    href="{{ route('beranda') }}"><svg class="i">
+                        <use href="#i-home" />
+                    </svg> Beranda</a>
+                <a class="sidebar-link {{ request()->routeIs('peta') ? 'is-active' : '' }}"
+                    href="{{ route('peta') }}"><svg class="i">
+                        <use href="#i-map" />
+                    </svg> Peta Sampah</a>
+                <a class="sidebar-link {{ request()->routeIs('lapor') ? 'is-active' : '' }}"
+                    href="{{ route('lapor') }}"><svg class="i">
+                        <use href="#i-plus" />
+                    </svg> Laporkan Sampah</a>
+                <a class="sidebar-link {{ request()->routeIs('edukasi') ? 'is-active' : '' }}"
+                    href="{{ route('edukasi') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Edukasi</a>
+                <a class="sidebar-link {{ request()->routeIs('riwayat') ? 'is-active' : '' }}"
+                    href="{{ route('riwayat') }}"><svg class="i">
+                        <use href="#i-list" />
+                    </svg> Riwayat Lapor</a>
+                <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
+                    href="{{ route('tentang') }}"><svg class="i">
+                        <use href="#i-info" />
+                    </svg> Tentang</a>
+                @endif
+            </nav>
+
+            <div style="padding: 20px;">
+                <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 15px;">
+                <a class="sidebar-link" style="padding: 10px 0; border: none;" href="{{ route('logout') }}"
+                    onclick="event.preventDefault(); document.getElementById('logout-form-sidebar').submit();">
+                    <svg class="i">
+                        <use href="#i-x" />
+                    </svg> Logout Akun
+                </a>
+                <form id="logout-form-sidebar" action="{{ route('logout') }}" method="POST" style="display: none;">@csrf
+                </form>
+            </div>
+        </aside>
+
+        <div class="main-content" id="mainContent">
+            <!-- 🔥 HEADER ATAS -->
+            <header class="top-header">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <button class="toggle-btn" id="openSidebarDesktop" style="display: none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"
+                        style="display: none;" id="mobileMenuBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <span style="font-weight: bold; color: var(--text); font-size: 1rem;">SampahMap Panel</span>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <!-- 🔥 TOMBOL ONLINE/OFFLINE DI HEADER (Khusus Supir) -->
+                    @if(auth()->check() && auth()->user()->role === 'supir')
+                    <button id="btnToggleOnline"
+                        class="btn {{ auth()->user()->is_online ? 'btn-primary' : 'btn-ghost' }} btn-sm"
+                        style="font-weight: bold; font-size: 0.8rem; padding: 6px 12px; border-radius: 8px;">
+                        {{ auth()->user()->is_online ? '🟢 Online' : '🔴 Offline' }}
+                    </button>
+                    @endif
+
+                    <!-- Tombol Mode Gelap/Terang -->
+                    <button type="button" class="theme-toggle-btn" data-theme-toggle title="Ubah Tema"><span
+                            id="themeIcon">🌙</span></button>
+                </div>
+            </header>
+
+            <!-- KONTEN HALAMAN -->
+            <main id="main" style="flex: 1; padding-bottom: 80px;">
+                @yield('content')
+            </main>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- 🔥 NAVIGASI BAWAH DINAMIS -->
+    <nav class="bottom-nav glass" aria-label="Navigasi bawah">
+
+        {{-- DLH --}}
+        @if(auth()->check() && auth()->user()->role === 'dlh')
+        <a class="nav-item {{ request()->routeIs('dlh.dashboard') ? 'is-active' : '' }}"
+            href="{{ route('dlh.dashboard') }}"><svg class="i">
+                <use href="#i-home" />
+            </svg><small>Dashboard</small></a>
+        <a class="nav-item {{ request()->routeIs('dlh.laporan') ? 'is-active' : '' }}"
+            href="{{ route('dlh.laporan') }}"><svg class="i">
+                <use href="#i-list" />
+            </svg><small>Verifikasi</small></a>
+        <a class="nav-fab" href="{{ route('dlh.monitoring') }}"><span class="fab-icon"><svg class="i">
+                    <use href="#i-map" />
+                </svg></span><small>Live</small></a>
+        <a class="nav-item {{ request()->routeIs('dlh.riwayat_rutin') ? 'is-active' : '' }}"
+            href="{{ route('dlh.riwayat_rutin') }}"><svg class="i">
+                <use href="#i-book" />
+            </svg><small>Riwayat</small></a>
+        <a class="nav-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
+            href="{{ route('profile.edit') }}"><svg class="i">
+                <use href="#i-user" />
+            </svg><small>Profil</small></a>
+
+        {{-- SUPIR --}}
+        @elseif(auth()->check() && auth()->user()->role === 'supir')
+        <a class="nav-item {{ request()->routeIs('supir.tugas_rutin') ? 'is-active' : '' }}"
+            href="{{ route('supir.tugas_rutin') }}"><svg class="i">
+                <use href="#i-home" />
+            </svg><small>Rutin</small></a>
+        <a class="nav-item {{ request()->routeIs('supir.tugas_laporan') ? 'is-active' : '' }}"
+            href="{{ route('supir.tugas_laporan') }}"><svg class="i">
+                <use href="#i-map" />
+            </svg><small>Warga</small></a>
+        <a class="nav-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
+            href="{{ route('profile.edit') }}"><svg class="i">
+                <use href="#i-user" />
+            </svg><small>Profil</small></a>
+
+        {{-- WARGA --}}
+        @else
+        <a class="nav-item {{ request()->routeIs('beranda') ? 'is-active' : '' }}" href="{{ route('beranda') }}"><svg
+                class="i">
+                <use href="#i-home" />
+            </svg><small>Beranda</small></a>
+        <a class="nav-item {{ request()->routeIs('peta') ? 'is-active' : '' }}" href="{{ route('peta') }}"><svg
+                class="i">
+                <use href="#i-map" />
+            </svg><small>Peta</small></a>
+        <a class="nav-fab" href="{{ route('lapor') }}"><span class="fab-icon"><svg class="i">
+                    <use href="#i-plus" />
+                </svg></span><small>Lapor</small></a>
+        <a class="nav-item {{ request()->routeIs('edukasi') ? 'is-active' : '' }}" href="{{ route('edukasi') }}"><svg
+                class="i">
+                <use href="#i-book" />
+            </svg><small>Edukasi</small></a>
+        <a class="nav-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
+            href="{{ route('profile.edit') }}"><svg class="i">
+                <use href="#i-user" />
+            </svg><small>Profil</small></a>
+        @endif
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ asset('js/theme.js') }}"></script>
+
+    <!-- SCRIPT BUKA TUTUP SIDEBAR -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const openBtnDesktop = document.getElementById('openSidebarDesktop');
+        const closeBtnDesktop = document.getElementById('closeSidebarDesktop');
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        function checkScreen() {
+            if (window.innerWidth <= 768) {
+                mobileBtn.style.display = 'flex';
+                openBtnDesktop.style.display = 'none';
+                closeBtnDesktop.style.display = 'none';
+            } else {
+                mobileBtn.style.display = 'none';
+                closeBtnDesktop.style.display = 'flex';
+                if (sidebar.classList.contains('hide')) {
+                    openBtnDesktop.style.display = 'flex';
+                } else {
+                    openBtnDesktop.style.display = 'none';
+                }
+            }
+        }
+
+        window.addEventListener('resize', checkScreen);
+        checkScreen();
+
+        closeBtnDesktop.addEventListener('click', function() {
+            sidebar.classList.add('hide');
+            mainContent.classList.add('full');
+            openBtnDesktop.style.display = 'flex';
+        });
+
+        openBtnDesktop.addEventListener('click', function() {
+            sidebar.classList.remove('hide');
+            mainContent.classList.remove('full');
+            openBtnDesktop.style.display = 'none';
+        });
+
+        function openMobileSidebar() {
+            sidebar.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeMobileSidebar() {
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        }
+
+        mobileBtn.addEventListener('click', openMobileSidebar);
+        overlay.addEventListener('click', closeMobileSidebar);
+
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    closeMobileSidebar();
+                }
+            });
+        });
+    });
+    </script>
+
+    <!-- 🔥 SCRIPT TOMBOL ONLINE/OFFLINE SUPIR -->
+    @if(auth()->check() && auth()->user()->role === 'supir')
+    <script>
+    document.getElementById('btnToggleOnline')?.addEventListener('click', function() {
+        const btn = this;
+        btn.disabled = true;
+
+        fetch("{{ route('api.toggle_online') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.is_online) {
+                    btn.innerHTML = '🟢 Online';
+                    btn.classList.remove('btn-ghost');
+                    btn.classList.add('btn-primary');
+                } else {
+                    btn.innerHTML = '🔴 Offline';
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-ghost');
+                }
+            })
+            .catch(err => console.error(err))
+            .finally(() => {
+                btn.disabled = false;
+            });
+    });
+    </script>
+    @endif
+
+    @stack('js')
+</body>
+
+</html>
