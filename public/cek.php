@@ -1,0 +1,1 @@
+<?php echo "PHP: OK <br>"; try { $pdo = new PDO("mysql:host=".getenv('DB_HOST').";port=".getenv('DB_PORT').";dbname=".getenv('DB_NAME'), getenv('DB_USERNAME'), getenv('DB_PASSWORD')); echo "DATABASE: BERHASIL TERSAMBUNG"; } catch (Exception $e) { echo "DATABASE GAGAL: " . $e-; } ?>  
