@@ -215,82 +215,6 @@
             opacity: 1;
         }
     }
-
-    /* 🔥 CSS BOTTOM NAV FULL WIDTH (Rata Kanan Kiri) */
-    .bottom-nav {
-        display: flex;
-        justify-content: space-around;
-        /* Bikin menu nyebar rata */
-        align-items: center;
-        background: var(--card);
-        /* Biar nyesuaiin tema gelap/terang */
-        border-top: 1px solid var(--line);
-        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
-        padding: 8px 0;
-        width: 100%;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        z-index: 990;
-        border-radius: 0;
-        /* Hapus lengkungan */
-    }
-
-    .bottom-nav .nav-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-decoration: none;
-        color: #888;
-        font-size: 0.75rem;
-        gap: 4px;
-        flex: 1;
-    }
-
-    .bottom-nav .nav-item.is-active {
-        color: #166534;
-        font-weight: bold;
-    }
-
-    .bottom-nav .nav-item svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .bottom-nav .nav-fab {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-decoration: none;
-        gap: 4px;
-        transform: translateY(-10px);
-        /* Tombol tengah agak naik */
-        flex: 1;
-    }
-
-    .bottom-nav .nav-fab .fab-icon {
-        background: #166534;
-        color: white;
-        width: 48px;
-        height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 14px;
-        border: 4px solid var(--card);
-        box-shadow: 0 4px 10px rgba(22, 101, 52, 0.3);
-    }
-
-    .bottom-nav .nav-fab .fab-icon svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .bottom-nav .nav-fab small {
-        color: #166534;
-        font-weight: bold;
-        margin-top: -4px;
-    }
     </style>
     @stack('css')
 </head>
@@ -316,7 +240,6 @@
             </div>
 
             <nav class="sidebar-nav" style="flex: 1;">
-                <!-- PROFIL SAYA PINDAH KE ATAS -->
                 @auth
                 <a class="sidebar-link {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
                     href="{{ route('profile.edit') }}"><svg class="i">
@@ -618,7 +541,47 @@
     </script>
     @endif
 
+    <!-- 🔥 SCRIPT GPS TRACKER (Hanya untuk Supir) -->
+    @if(auth()->check() && auth()->user()->role === 'supir')
+    <script>
+    (function() {
+        const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+        const url = "{{ route('api.tracking') }}";
+
+        function send(pos) {
+            fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF,
+                        'Accept': 'application/json',
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        latitude: pos.coords.latitude,
+                        longitude: pos.coords.longitude
+                    }),
+                })
+                .then(r => r.json())
+                .then(d => console.log('[tracking]', d))
+                .catch(e => console.error('[tracking]', e));
+        }
+
+        navigator.geolocation.watchPosition(send,
+            err => console.warn('GPS:', err.message), {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 10000
+            });
+    })(); <
+    <
+    script src = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" >
+    </script>
+    </script>
+    @endif
+
     @stack('js')
+
 </body>
 
 </html>

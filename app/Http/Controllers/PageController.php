@@ -1,10 +1,11 @@
 <?php
 
-
 namespace App\Http\Controllers;
 
 use App\Models\Tps;
+use App\Models\Penugasan; // 🔥 Tambahan Import
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth; // 🔥 Tambahan Import
 
 class PageController extends Controller
 {
@@ -30,7 +31,17 @@ class PageController extends Controller
     public function peta()
     {
         $tps = $this->getTpsData();
-        return view('peta', compact('tps'));
+
+        // 🔥 TAMBAHAN: Cari tahu apakah supir ini sedang mengerjakan tugas
+        $penugasan_aktif = null;
+        if (Auth::check() && Auth::user()->role === 'supir') {
+            $penugasan_aktif = Penugasan::where('supir_id', Auth::id())
+                                ->where('status_tugas', 'diproses')
+                                ->first();
+        }
+
+        // Kirim $penugasan_aktif ke view peta
+        return view('peta', compact('tps', 'penugasan_aktif'));
     }
 
     public function edukasi()

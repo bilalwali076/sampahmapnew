@@ -847,16 +847,17 @@ function updateNavigationPanel(status, distanceToNext = null, remainingMeters = 
   googleButton.textContent = "Buka Google Maps";
   googleButton.addEventListener("click", function () { if (navigationDestination) openGoogleMaps(navigationDestination); });
 
-   const stopButton = document.createElement("button");
+  const stopButton = document.createElement("button");
   stopButton.type = "button";
   stopButton.className = "btn btn-danger route-stop-button";
   stopButton.textContent = "Akhiri navigasi";
   
+  // 🔥 LOGIKA BARU: REDIRECT KE FORM UPLOAD
   stopButton.addEventListener("click", function () {
     stopButton.disabled = true;
     stopButton.textContent = "Menyelesaikan...";
     
-    // Kirim sinyal hapus rute ke DLH
+    // 1. Hapus rute di peta
     fetch("/api/supir/akhiri-navigasi", {
       method: "POST",
       headers: {
@@ -865,18 +866,17 @@ function updateNavigationPanel(status, distanceToNext = null, remainingMeters = 
         "Accept": "application/json"
       }
     }).finally(() => {
-      closeRoutePanel();
       
-      // 🔥 CEK APAKAH INI TUGAS RUTIN ATAU LAPORAN WARGA
+      // 2. Cek apakah ini tugas rutin atau laporan warga
       const urlParams = new URLSearchParams(window.location.search);
       const tpsId = urlParams.get('tps_id');
       
       if (tpsId) {
-          // Jika Tugas Rutin, arahkan ke form wajib upload foto
+          // Jika Tugas Rutin
           window.location.href = `/supir/tugas-rutin/${tpsId}/selesai`;
       } else {
-          // Jika Laporan Warga, kembalikan ke dashboard
-          window.location.href = "/supir/dashboard";
+          // Jika Laporan Warga, lempar ke rute yang memicu redirect form
+          window.location.href = "/supir/tugas-laporan?selesai=1";
       }
     });
   });
@@ -1034,3 +1034,40 @@ const urlParams = new URLSearchParams(window.location.search);
   });
   
 })();
+
+// 🔥 LIVE TRACKING DLH: Update data truk tiap 5 detik
+setInterval(function() {
+    // Pastikan kita sedang di halaman yang punya peta
+    if (!document.getElementById("map")) return; 
+
+    fetch("/api/monitoring")
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.data) {
+                data.data.forEach(truk => {
+                    // Jika truk sudah ada di peta, geser posisinya
+                    if (window.trukMarkers && window.trukMarkers[truk.armada_id]) {
+                        window.trukMarkers[truk.armada_id].setLatLng([truk.latitude, truk.longitude]);
+                    } 
+                    // Jika belum ada, buat marker baru
+                    else {
+                        if (!window.trukMarkers) window.trukMarkers = {};
+                        
+                        const truckIcon = L.divIcon({
+                            html: `<div style="text-align:center;"><div style="font-size:30px;">🚛</div><div style="background:#059669; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px;">${truk.plat_nomor}</div></div>`,
+                            className: 'bg-transparent',
+                            iconSize: [40, 50],
+                            iconAnchor: [20, 50]
+                        });
+
+                        window.trukMarkers[truk.armada_id] = L.marker([truk.latitude, truk.longitude], {
+                            icon: truckIcon
+                        }).addTo(map);
+                        
+                        window.trukMarkers[truk.armada_id].bindPopup(`<b>Armada: ${truk.plat_nomor}</b><br>Supir: ${truk.supir}`);
+                    }
+                });
+            }
+        })
+        .catch(err => console.log("Menunggu data tracking..."));
+}, 5000); // 5000 milidetik = 5 detik

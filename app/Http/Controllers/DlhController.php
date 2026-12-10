@@ -6,6 +6,7 @@ use App\Models\LaporanSampah;
 use App\Models\Penugasan;
 use App\Models\User;
 use App\Models\Armada;
+use App\Models\Tps;
 use Illuminate\Http\Request;
 
 class DlhController extends Controller
@@ -57,14 +58,18 @@ class DlhController extends Controller
         return back()->with('success', 'Tugas berhasil di-assign ke Supir!');
     }
 
-    // 1. Tampilkan halaman Kelola Zona (TETAP)
+    // 1. Tampilkan halaman Kelola Zona
     public function kelolaZona()
     {
         // Ambil semua supir
-        $supirs = \App\Models\User::where('role', 'supir')->get();
+        $supirs = User::where('role', 'supir')->get();
         
-        // Daftar kecamatan yang tersedia (hardcode dulu sesuai data kita)
-        $kecamatanList = ['Ilir Timur', 'Ilir Barat', 'Sako'];
+        // 🔥 UBAHAN: Ambil daftar kecamatan otomatis dari database TPS
+        $kecamatanList = Tps::select('kecamatan')
+                            ->whereNotNull('kecamatan')
+                            ->distinct()
+                            ->orderBy('kecamatan', 'asc')
+                            ->pluck('kecamatan');
 
         return view('dlh.kelola_zona', compact('supirs', 'kecamatanList'));
     }
@@ -76,7 +81,7 @@ class DlhController extends Controller
             'zona_tugas' => 'required|string'
         ]);
 
-        $supir = \App\Models\User::findOrFail($id);
+        $supir = User::findOrFail($id);
         $supir->update([
             'zona_tugas' => $request->zona_tugas
         ]);
@@ -84,11 +89,11 @@ class DlhController extends Controller
         return back()->with('success', 'Zona tugas ' . $supir->name . ' berhasil diperbarui.');
     }
 
-    // 3. Riwayat Rutin DLH (UBAH QUERY)
+    // 3. Riwayat Rutin DLH
     public function riwayatRutin()
     {
         // 🔥 UBAHAN: Ambil dari tabel Penugasan yang udah diselesaikan supir
-        $riwayat = \App\Models\Penugasan::with(['supir'])
+        $riwayat = Penugasan::with(['supir'])
             ->whereNotNull('tanggal_selesai')
             ->whereNotNull('foto_bukti')
             ->latest()

@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Penugasan;
 use App\Models\LokasiArmada;
 use App\Models\Tps;
+use App\Models\JadwalRutin;
+use App\Models\Armada;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 
 class SupirController extends Controller
 {
@@ -16,21 +17,25 @@ class SupirController extends Controller
     {
         $user = Auth::user();
         
-        // Ambil TPS berdasarkan zona tugas supir
+        // Ambil TPS berdasarkan zona tugas supir (pakai LIKE agar "Ilir Timur" masuk ke "Ilir Timur I/II")
         $tpsRutin = collect(); 
         if ($user->zona_tugas) {
-            $tpsRutin = Tps::where('kecamatan', $user->zona_tugas)->get();
+            $tpsRutin = Tps::where('kecamatan', 'like', '%' . $user->zona_tugas . '%')->get();
         }
 
-        // Cek TPS mana yang sudah diselesaikan hari ini
+        // Cek TPS mana yang sudah diselesaikan hari ini (Ambil tps_id dari relasi jadwalRutin)
         $sudahSelesaiHariIni = Penugasan::where('supir_id', $user->id)
             ->where('status_tugas', 'selesai')
             ->whereNotNull('jadwal_rutin_id') 
             ->where('tanggal_selesai', date('Y-m-d')) 
-            ->pluck('jadwal_rutin_id')
+            ->with('jadwalRutin')
+            ->get()
+            ->pluck('jadwalRutin.tps_id')
+            ->filter()
+            ->unique() // Agar ID yang dobel hilang jika tugas diselesaikan berkali-kali
             ->toArray();
 
-        // 🔥 Ambil data laporan warga juga buat ditampilin di tab kedua
+        // Ambil data laporan warga juga buat ditampilin di tab kedua
         $tugas = Penugasan::with(['laporan', 'armada'])
                     ->where('supir_id', $user->id)
                     ->where('status_tugas', '!=', 'selesai')
@@ -52,6 +57,11 @@ class SupirController extends Controller
                     ->latest()
                     ->get();
 
+        // 🔥 JIKA DARI PETA KLIK AKHIRI, LANGSUNG LEMPAR KE FORM UPLOAD FOTO
+        if (request()->has('selesai') && $tugas->isNotEmpty()) {
+            return redirect()->route('supir.form_selesai_laporan', $tugas->first()->id);
+        }
+
         // Arahkan ke view tugas_saya (tab laporan warga)
         return view('supir.tugas_saya', compact('tugas'));
     }
@@ -71,7 +81,7 @@ class SupirController extends Controller
         return redirect()->back()->with('success', 'Tugas berhasil dibatalkan.');
     }
 
-    // 4. Selesaikan tugas laporan warga (upload bukti)
+    // 4. Selesaikan tugas laporan warga (upload bukti langsung dari daftar tugas)
     public function selesai(Request $request, Penugasan $penugasan)
     {
         $request->validate([
@@ -90,6 +100,38 @@ class SupirController extends Controller
         }
 
         return back()->with('success', 'Luar biasa! Tugas berhasil diselesaikan.');
+    }
+
+    // 4B. Tampilkan Form Upload Foto Laporan Warga (Dari Peta)
+    public function formSelesaiLaporan(Penugasan $penugasan)
+    {
+        return view('supir.selesai_laporan', compact('penugasan'));
+    }
+
+    // 4C. Simpan Foto Laporan Warga (Dari Peta)
+    public function selesaiLaporan(Request $request, Penugasan $penugasan)
+    {
+        $request->validate([
+            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:2048'
+        ]);
+
+        $fotoPath = $request->file('foto_bukti')->store('bukti_angkut', 'public');
+
+        $penugasan->update([
+            'status_tugas' => 'selesai',
+            'foto_bukti'   => $fotoPath
+        ]);
+
+        if ($penugasan->laporan) {
+            $penugasan->laporan->update(['status' => 'selesai']);
+        }
+
+        // Bersihkan tujuan di peta (reset)
+        LokasiArmada::where('supir_id', Auth::id())->update([
+            'nama_tujuan' => null, 'tujuan_lat' => null, 'tujuan_lng' => null
+        ]);
+
+        return redirect()->route('supir.tugas_laporan')->with('success', 'Laporan warga berhasil diselesaikan!');
     }
 
     // 5. Supir klik TPS → simpan tujuan ke lokasi_armada
@@ -146,7 +188,7 @@ class SupirController extends Controller
         ]);
     }
 
-    // 🔥 7. FUNGSI BARU: Tampilkan Form Upload Foto Rutin
+    // 7. Tampilkan Form Upload Foto Rutin
     public function formSelesaiRutin(Tps $tps)
     {
         return view('supir.selesai_rutin', compact('tps'));
@@ -166,10 +208,20 @@ class SupirController extends Controller
                                         ->latest()
                                         ->first();
         
-        $armadaId = $penugasanSebelumnya ? $penugasanSebelumnya->armada_id : \App\Models\Armada::first()->id;
+        $armadaId = $penugasanSebelumnya ? $penugasanSebelumnya->armada_id : Armada::first()->id;
+
+        // Pakai firstOrCreate untuk mencari/membuat jadwal_rutin berdasarkan tps_id
+        $jadwal = JadwalRutin::firstOrCreate(
+            ['tps_id' => $tps->id, 'supir_id' => Auth::id()],
+            [
+                'tanggal'   => date('Y-m-d'),
+                'armada_id' => $armadaId,
+                'status'    => 'selesai',
+            ]
+        );
 
         Penugasan::create([
-            'jadwal_rutin_id' => $tps->id, 
+            'jadwal_rutin_id' => $jadwal->id, // ✅ Pakai ID dari jadwal_rutin, bukan ID TPS
             'supir_id'        => Auth::id(),
             'armada_id'       => $armadaId, 
             'status_tugas'    => 'selesai',

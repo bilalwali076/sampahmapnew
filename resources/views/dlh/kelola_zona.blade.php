@@ -1,42 +1,53 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container" style="padding-top: 30px; padding-bottom: 50px;">
-    <h1 style="font-size: 24px; font-weight: bold; margin-bottom: 20px;">Kelola Zona Tugas Supir</h1>
+<main class="container page-wrap" style="padding-bottom: 100px;">
+    <h1 class="page-head" style="margin-bottom: 20px;">Kelola Zona Tugas Supir</h1>
 
     @if(session('success'))
-    <div style="background: #dcfce7; color: #166534; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+    <div
+        style="background: var(--em-soft); color: var(--em-ink); padding: 12px; border-radius: 8px; margin-bottom: 20px;">
         {{ session('success') }}
     </div>
     @endif
 
-    <div class="glass" style="padding: 20px; border-radius: 12px;">
-        <table style="width: 100%; border-collapse: collapse;">
+    <div class="glass" style="padding: 20px; border-radius: 12px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
             <thead>
-                <tr style="border-bottom: 2px solid #e5e7eb; text-align: left;">
-                    <th style="padding: 10px;">Nama Supir</th>
-                    <th style="padding: 10px;">Email</th>
-                    <th style="padding: 10px;">Zona Tugas Saat Ini</th>
-                    <th style="padding: 10px;">Ubah Zona</th>
+                <tr style="border-bottom: 2px solid #e5e7eb;">
+                    <th style="padding: 12px; font-weight: bold;">Nama Supir</th>
+                    <th style="padding: 12px; font-weight: bold;">Email</th>
+                    <th style="padding: 12px; font-weight: bold;">Zona Tugas Saat Ini</th>
+                    <th style="padding: 12px; font-weight: bold;">Ubah Zona</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($supirs as $supir)
                 <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 10px;">{{ $supir->name }}</td>
-                    <td style="padding: 10px;">{{ $supir->email }}</td>
-                    <td style="padding: 10px;">
+                    <td style="padding: 12px;">{{ $supir->name }}</td>
+                    <td style="padding: 12px;">{{ $supir->email }}</td>
+                    <td style="padding: 12px;">
+                        @if($supir->zona_tugas)
                         <span
-                            style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">
-                            {{ $supir->zona_tugas ?? 'Belum diatur' }}
+                            style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">
+                            {{ $supir->zona_tugas }}
                         </span>
+                        @else
+                        <span style="color: #ef4444; font-size: 0.8rem;">Belum diset</span>
+                        @endif
                     </td>
-                    <td style="padding: 10px;">
+                    <td style="padding: 12px;">
                         <form action="{{ route('dlh.update_zona', $supir->id) }}" method="POST"
-                            style="display: flex; gap: 10px;">
+                            style="display: flex; gap: 10px; align-items: center;">
                             @csrf
+                            {{-- Atau sesuaikan dengan method di route-mu --}}
+
                             <select name="zona_tugas"
-                                style="padding: 6px; border-radius: 6px; border: 1px solid #d1d5db;">
+                                style="padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; min-width: 150px;">
+                                <option value="" disabled {{ !$supir->zona_tugas ? 'selected' : '' }}>-- Pilih Zona --
+                                </option>
+
+                                {{-- 🔥 LOOPING OTOMATIS DARI DATABASE 🔥 --}}
                                 @foreach($kecamatanList as $kecamatan)
                                 <option value="{{ $kecamatan }}"
                                     {{ $supir->zona_tugas == $kecamatan ? 'selected' : '' }}>
@@ -44,8 +55,11 @@
                                 </option>
                                 @endforeach
                             </select>
+
                             <button type="submit" class="btn btn-primary"
-                                style="padding: 6px 12px; font-size: 14px;">Simpan</button>
+                                style="padding: 8px 16px; border-radius: 6px; background: #166534; color: white; border: none; cursor: pointer; font-weight: bold;">
+                                Simpan
+                            </button>
                         </form>
                     </td>
                 </tr>
@@ -53,5 +67,5 @@
             </tbody>
         </table>
     </div>
-</div>
+</main>
 @endsection

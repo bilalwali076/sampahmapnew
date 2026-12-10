@@ -63,7 +63,8 @@ Route::middleware('auth')->group(function () {
         
         // Kelola Zona
         Route::get('/kelola-zona', [DlhController::class, 'kelolaZona'])->name('dlh.kelola_zona');
-        Route::post('/kelola-zona/{id}', [DlhController::class, 'updateZona'])->name('dlh.update_zona');
+       Route::post('/kelola-zona/{id}', [DlhController::class, 'updateZona'])->name('dlh.update_zona');
+        
     });
 
     // API JSON: Data Armada untuk Peta DLH
@@ -114,6 +115,10 @@ Route::middleware('auth')->group(function () {
         
         Route::get('/tugas-rutin/{tps}/selesai', [SupirController::class, 'formSelesaiRutin'])->name('form_rutin');
         Route::post('/tugas-rutin/{tps}/selesai', [SupirController::class, 'selesaiRutin'])->name('selesai_rutin');
+        Route::post('/peta/selesai-navigasi/{penugasan}', [SupirController::class, 'selesaiDariPeta'])->name('supir.selesai_dari_peta');
+                Route::get('/laporan/{penugasan}/selesai', [SupirController::class, 'formSelesaiLaporan'])->name('form_selesai_laporan');
+        Route::post('/laporan/{penugasan}/selesai', [SupirController::class, 'selesaiLaporan'])->name('selesai_laporan');
+        
     });
 
     // API Supir (Tracking, dll)

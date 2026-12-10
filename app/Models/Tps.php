@@ -12,11 +12,12 @@ class Tps extends Model
     // Pastikan Laravel membaca tabel 'tps' (bukan 'tpses')
     protected $table = 'tps'; 
 
-    protected $fillable = [
-        'nama',
-        'tipe',
-        'alamat',
-        'latitude',
-        'longitude',
+       protected $fillable = [
+        'nama', 
+        'tipe', 
+        'alamat', 
+        'kecamatan',
+        'latitude',   // 🔥 Tambahkan ini
+        'longitude'   // 🔥 Tambahkan ini
     ];
 }

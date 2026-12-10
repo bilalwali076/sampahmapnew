@@ -16,6 +16,8 @@
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
@@ -27,32 +29,60 @@ document.addEventListener('DOMContentLoaded', function() {
     }).addTo(map);
 
     const markers = {};
-    const markerLaporan = {}; // Penampung Laporan
-    const markerTps = {}; // Penampung TPS
+    const markerLaporan = {};
+    const markerTps = {};
 
     let activeRoute = null;
     let activeDestination = null;
     let timerCount = 0;
     let currentDestLat = null;
     let currentDestLng = null;
+    let lastDrawTime = 0;
+
     const statusEl = document.getElementById('status');
     const API_URL = "{{ route('api.monitoring') }}";
 
-    function createTruckIcon(plat) {
+    // 🔥 IKON TRUK TOP-DOWN (Menempel di jalan)
+    function createTruckIcon() {
         return L.divIcon({
-            html: `<div style="position:relative; text-align:center;"><div style="font-size:30px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">🚛</div><div style="background:#059669; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px; white-space:nowrap; box-shadow:0 2px 4px rgba(0,0,0,0.3);">${plat}</div></div>`,
+            html: `
+                <div style="position: relative; width: 24px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <!-- Badan Truk (Kontainer) -->
+                    <div style="width: 20px; height: 26px; background: #ecfdf5; border: 2px solid #059669; border-radius: 3px; box-shadow: 0 2px 4px rgba(0,0,0,0.3); position: absolute; bottom: 2px;"></div>
+                    <!-- Kepala Truk (Cabin) -->
+                    <div style="width: 22px; height: 14px; background: #059669; border: 2px solid #064e3b; border-radius: 4px 4px 2px 2px; position: absolute; top: 2px; z-index: 2; box-shadow: 0 -2px 4px rgba(0,0,0,0.2);">
+                        <!-- Kaca Depan -->
+                        <div style="width: 14px; height: 4px; background: #a7f3d0; border-radius: 1px; margin: 3px auto 0 auto;"></div>
+                    </div>
+                    <!-- Ban Kiri -->
+                    <div style="width: 4px; height: 8px; background: #1f2937; position: absolute; left: -1px; top: 8px; border-radius: 2px;"></div>
+                    <div style="width: 4px; height: 8px; background: #1f2937; position: absolute; left: -1px; top: 28px; border-radius: 2px;"></div>
+                    <!-- Ban Kanan -->
+                    <div style="width: 4px; height: 8px; background: #1f2937; position: absolute; right: -1px; top: 8px; border-radius: 2px;"></div>
+                    <div style="width: 4px; height: 8px; background: #1f2937; position: absolute; right: -1px; top: 28px; border-radius: 2px;"></div>
+                    <!-- Titik GPS (Tengah) -->
+                    <div style="width: 4px; height: 4px; background: red; border-radius: 50%; position: absolute; top: 20px; z-index: 3;"></div>
+                </div>
+            `,
             className: 'bg-transparent',
-            iconSize: [40, 50],
-            iconAnchor: [20, 50]
+            iconSize: [24, 44],
+            iconAnchor: [12, 22] // Titik tumpu di tengah truk agar pas di jalan
         });
     }
 
     function createDestIcon(alamat) {
         return L.divIcon({
-            html: `<div style="position:relative; text-align:center;"><div style="font-size: 28px; text-shadow: 1px 1px 3px rgba(0,0,0,0.4);">📍</div><div style="background:#f59e0b; color:white; font-weight:bold; font-size:11px; padding:3px 8px; border-radius:6px; margin-top:-5px; white-space:nowrap; box-shadow:0 2px 4px rgba(0,0,0,0.3);">${alamat}</div></div>`,
+            html: `<div style="position:relative; text-align:center;">
+                    <div style="background:#f59e0b; color:white; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; border:3px solid white; box-shadow:0 4px 8px rgba(0,0,0,0.4); margin: 0 auto;">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                    </div>
+                    <div style="background:#f59e0b; color:white; font-weight:bold; font-size:11px; padding:3px 8px; border-radius:4px; margin-top:-5px; white-space:nowrap; box-shadow:0 2px 4px rgba(0,0,0,0.3); display:inline-block;">
+                        ${alamat}
+                    </div>
+                   </div>`,
             className: 'bg-transparent',
             iconSize: [150, 50],
-            iconAnchor: [75, 50]
+            iconAnchor: [75, 45]
         });
     }
 
@@ -69,7 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
         currentDestLng = null;
     }
 
-    async function drawRoute(truckLat, truckLng, destLat, destLng, plat, alamat) {
+    async function drawRoute(truckLat, truckLng, destLat, destLng, plat, alamat, isNewRoute = true) {
         try {
             const url =
                 `https://router.project-osrm.org/route/v1/driving/${truckLng},${truckLat};${destLng},${destLat}?overview=full&geometries=geojson`;
@@ -95,9 +125,11 @@ document.addEventListener('DOMContentLoaded', function() {
             currentDestLat = destLat;
             currentDestLng = destLng;
 
-            map.fitBounds(activeRoute.getBounds(), {
-                padding: [50, 50]
-            });
+            if (isNewRoute) {
+                map.fitBounds(activeRoute.getBounds(), {
+                    padding: [50, 50]
+                });
+            }
         } catch (e) {
             console.error("Gagal load rute OSRM", e);
         }
@@ -125,14 +157,25 @@ document.addEventListener('DOMContentLoaded', function() {
             data.forEach(item => {
                 seen.add(item.armada_id);
                 const pos = [item.latitude, item.longitude];
+
                 if (markers[item.armada_id]) {
                     markers[item.armada_id].setLatLng(pos);
                 } else {
-                    markers[item.armada_id] = L.marker(pos, {
-                        icon: createTruckIcon(item.plat_nomor)
+                    const marker = L.marker(pos, {
+                        icon: createTruckIcon(),
+                        zIndexOffset: 1000
                     }).addTo(map);
+
+                    // Plat nomor hanya muncul saat di-hover
+                    marker.bindTooltip(`Truk: ${item.plat_nomor}`, {
+                        direction: 'top',
+                        offset: [0, -20]
+                    });
+                    marker.bindPopup(`<b>Armada: ${item.plat_nomor}</b><br>Supir: ${item.supir}`);
+
+                    markers[item.armada_id] = marker;
                 }
-                // Hanya anggap "diproses" jika ada tujuan
+
                 if (item.tujuan_lat && item.tujuan_lng) {
                     trukDiproses = item;
                 }
@@ -142,24 +185,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!seen.has(parseInt(id))) {
                     map.removeLayer(markers[id]);
                     delete markers[id];
-                    clearRoute(); // Hapus rute jika truk offline
+                    clearRoute();
                     statusEl.innerHTML =
                         `<span class="text-gray-500 font-bold">● Standby (Tidak ada tugas aktif)</span>`;
                 }
             });
 
-            // 🔥 PERBAIKAN: Jika tidak ada truk yang sedang diproses, bersihkan rute
             if (trukDiproses) {
                 statusEl.innerHTML =
                     `<span class="text-green-600 font-bold">● LIVE: Memantau ${trukDiproses.plat_nomor} menuju TPS</span>`;
-                // Cek jika koordinat tujuan berubah, atau rute belum digambar
-                if (!activeRoute || currentDestLat !== trukDiproses.tujuan_lat || currentDestLng !==
-                    trukDiproses.tujuan_lng) {
-                    drawRoute(trukDiproses.latitude, trukDiproses.longitude, trukDiproses.tujuan_lat,
-                        trukDiproses.tujuan_lng, trukDiproses.plat_nomor, trukDiproses.tujuan_alamat);
+
+                const now = Date.now();
+                const isNewRoute = (!activeRoute || currentDestLat !== trukDiproses.tujuan_lat ||
+                    currentDestLng !== trukDiproses.tujuan_lng);
+                const isTimeToUpdate = (now - lastDrawTime > 15000); // 15 detik
+
+                if (isNewRoute || isTimeToUpdate) {
+                    lastDrawTime = now;
+                    drawRoute(
+                        trukDiproses.latitude, trukDiproses.longitude,
+                        trukDiproses.tujuan_lat, trukDiproses.tujuan_lng,
+                        trukDiproses.plat_nomor, trukDiproses.tujuan_alamat,
+                        isNewRoute
+                    );
                 }
             } else {
-                // 🔥 INI KUNCINYA: Jika tidak ada tujuan, hapus semua garis dan pin tujuan
                 statusEl.innerHTML =
                     `<span class="text-gray-500 font-bold">● Standby (Tidak ada tugas aktif)</span>`;
                 clearRoute();
@@ -171,14 +221,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     json.laporan_warga.forEach(item => {
                         if (!markerLaporan[item.id]) {
                             const reportIcon = L.divIcon({
-                                html: `<div style="font-size: 24px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">⚠️</div>`,
+                                html: `<div style="background:#DC2626; color:white; width:24px; height:24px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:12px; box-shadow:0 2px 5px rgba(0,0,0,0.5);"><i class="fa-solid fa-triangle-exclamation"></i></div>`,
                                 className: 'bg-transparent',
-                                iconSize: [30, 30],
-                                iconAnchor: [15, 30]
+                                iconSize: [24, 24],
+                                iconAnchor: [12, 12]
                             });
                             const marker = L.marker([item.latitude, item.longitude], {
                                 icon: reportIcon
                             }).addTo(map);
+                            marker.bindTooltip(`Laporan: ${item.jenis_laporan}`, {
+                                direction: 'top',
+                                offset: [0, -10]
+                            });
                             marker.bindPopup(
                                 `<b>Laporan Warga</b><br>${item.jenis_laporan}<br><small>${item.alamat}</small>`
                                 );
@@ -190,13 +244,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (json.semua_tps) {
                     json.semua_tps.forEach(item => {
                         const tpsIcon = L.divIcon({
-                            html: `<div style="text-align:center;">
-                                    <div style="font-size: 24px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">📍</div>
-                                    <div style="background:#166534; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px; white-space:nowrap;">${item.nama}</div>
-                                   </div>`,
+                            html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
                             className: 'bg-transparent',
-                            iconSize: [40, 50],
-                            iconAnchor: [20, 50]
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 14]
                         });
 
                         if (markerTps[item.id]) {
@@ -205,6 +256,10 @@ document.addEventListener('DOMContentLoaded', function() {
                             const marker = L.marker([item.latitude, item.longitude], {
                                 icon: tpsIcon
                             }).addTo(map);
+                            marker.bindTooltip(item.nama, {
+                                direction: 'top',
+                                offset: [0, -10]
+                            });
                             marker.bindPopup(`<b>${item.nama}</b>`);
                             markerTps[item.id] = marker;
                         }
