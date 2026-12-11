@@ -10,7 +10,7 @@
             <div class="rcard-media">
                 {{-- 🔥 Ubah $r->foto jadi $r->foto_bukti --}}
                 @if($r->foto_bukti)
-                <img src="{{ asset('storage/' . $r->foto_bukti) }}" alt="Bukti Rutin">
+                <img src="{{ \App\Services\SupabaseStorage::url($r->foto_bukti) }}" alt="Bukti Rutin">
                 @else
                 <div class="rcard-empty">Tanpa Foto</div>
                 @endif

@@ -7,6 +7,7 @@ use App\Models\LokasiArmada;
 use App\Models\Tps;
 use App\Models\JadwalRutin;
 use App\Models\Armada;
+use App\Services\SupabaseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,7 +21,7 @@ class SupirController extends Controller
         // Ambil TPS berdasarkan zona tugas supir (pakai LIKE agar "Ilir Timur" masuk ke "Ilir Timur I/II")
         $tpsRutin = collect(); 
         if ($user->zona_tugas) {
-            $tpsRutin = Tps::where('kecamatan', 'like', '%' . $user->zona_tugas . '%')->get();
+            $tpsRutin = Tps::whereRaw('LOWER(kecamatan) LIKE ?', ['%' . mb_strtolower($user->zona_tugas) . '%'])->get();
         }
 
         // Cek TPS mana yang sudah diselesaikan hari ini (Ambil tps_id dari relasi jadwalRutin)
@@ -85,10 +86,10 @@ class SupirController extends Controller
     public function selesai(Request $request, Penugasan $penugasan)
     {
         $request->validate([
-            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:2048'
+            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:4096'
         ]);
 
-        $fotoPath = $request->file('foto_bukti')->store('bukti_angkut', 'public');
+        $fotoPath = SupabaseStorage::upload($request->file('foto_bukti'), 'bukti_angkut');
 
         $penugasan->update([
             'status_tugas' => 'selesai',
@@ -112,10 +113,10 @@ class SupirController extends Controller
     public function selesaiLaporan(Request $request, Penugasan $penugasan)
     {
         $request->validate([
-            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:2048'
+            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:4096'
         ]);
 
-        $fotoPath = $request->file('foto_bukti')->store('bukti_angkut', 'public');
+        $fotoPath = SupabaseStorage::upload($request->file('foto_bukti'), 'bukti_angkut');
 
         $penugasan->update([
             'status_tugas' => 'selesai',
@@ -198,10 +199,10 @@ class SupirController extends Controller
     public function selesaiRutin(Request $request, Tps $tps)
     {
         $request->validate([
-            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:10240'
+            'foto_bukti' => 'required|image|mimes:jpeg,png,jpg|max:4096'
         ]);
 
-        $fotoPath = $request->file('foto_bukti')->store('bukti_rutin', 'public');
+        $fotoPath = SupabaseStorage::upload($request->file('foto_bukti'), 'bukti_rutin');
 
         $penugasanSebelumnya = Penugasan::where('supir_id', Auth::id())
                                         ->whereNotNull('armada_id')

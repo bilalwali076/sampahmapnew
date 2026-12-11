@@ -16,7 +16,7 @@
         <article class="rcard glass">
             <div class="rcard-media">
                 @if($l->foto)
-                <img src="{{ asset('storage/' . $l->foto) }}" alt="Foto Laporan">
+                <img src="{{ \App\Services\SupabaseStorage::url($l->foto) }}" alt="Foto Laporan">
                 @else
                 <div class="rcard-empty">Tidak ada foto</div>
                 @endif

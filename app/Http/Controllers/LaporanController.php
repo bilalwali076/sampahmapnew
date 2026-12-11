@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LaporanSampah;
 use App\Models\Tps; // 🔥 Tambahkan ini
+use App\Services\SupabaseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -36,11 +37,11 @@ class LaporanController extends Controller
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'tps_id' => 'nullable|exists:tps,id', // 🔥 Validasi opsional untuk tps_id
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048'
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:4096'
         ]);
                 $fotoPath = null;
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('laporan', 'public');
+            $fotoPath = SupabaseStorage::upload($request->file('foto'), 'laporan');
         }
         
         LaporanSampah::create([

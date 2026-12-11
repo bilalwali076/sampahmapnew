@@ -56,7 +56,7 @@
             <!-- Foto Kecil -->
             <div style="flex: 0 0 50px; height: 50px; border-radius: 6px; overflow: hidden; background: #e5e7eb;">
                 @if($t->laporan && $t->laporan->foto)
-                <img src="{{ asset('storage/' . $t->laporan->foto) }}" alt="Foto"
+                <img src="{{ \App\Services\SupabaseStorage::url($t->laporan->foto) }}" alt="Foto"
                     style="width: 100%; height: 100%; object-fit: cover;">
                 @else
                 <div
