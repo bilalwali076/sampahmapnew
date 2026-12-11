@@ -8,5 +8,10 @@
       "includeFiles": "public/build/manifest.json"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.php" }]
+  "routes": [
+    { "src": "^/$", "dest": "/api/index.php" },
+    { "src": "^/index\\.php$", "dest": "/api/index.php" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/index.php" }
+  ]
 }
