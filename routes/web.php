@@ -69,7 +69,7 @@ Route::middleware('auth')->group(function () {
 
     // API JSON: Data Armada untuk Peta DLH
     Route::middleware('role:dlh')->get('/api/monitoring', function () {
-        $ids = LokasiArmada::selectRaw('MAX(id) as id')->groupBy('armada_id')->pluck('id');
+        $ids = LokasiArmada::selectRaw('MAX(id) as id')->groupBy('supir_id')->pluck('id');
         $lokasi = LokasiArmada::with(['armada', 'supir'])
             ->whereIn('id', $ids)
             ->whereHas('supir', function($q) { $q->where('is_online', true); })
@@ -87,6 +87,7 @@ Route::middleware('auth')->group(function () {
                 $tugas = $tugasAktif->get($l->supir_id);
                 $laporan = $tugas ? $tugas->laporan : null;
                 return [
+                    'supir_id'      => $l->supir_id,
                     'armada_id'     => $l->armada_id,
                     'plat_nomor'    => $l->armada?->plat_nomor ?? '-',
                     'supir'         => $l->supir?->name ?? '-',

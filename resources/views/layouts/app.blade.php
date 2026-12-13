@@ -511,18 +511,28 @@
     <script>
     document.getElementById('btnToggleOnline')?.addEventListener('click', function() {
         const btn = this;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
         btn.disabled = true;
 
         fetch("{{ route('api.toggle_online') }}", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'X-CSRF-TOKEN': csrf,
                     'Accept': 'application/json'
-                }
+                },
+                credentials: 'same-origin'
             })
-            .then(res => res.json())
+            .then(async res => {
+                if (res.status === 419) {
+                    location.reload();
+                    return null;
+                }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
             .then(data => {
+                if (!data || typeof data.is_online === 'undefined') return;
                 if (data.is_online) {
                     btn.innerHTML = '🟢 Online';
                     btn.classList.remove('btn-ghost');
@@ -533,7 +543,7 @@
                     btn.classList.add('btn-ghost');
                 }
             })
-            .catch(err => console.error(err))
+            .catch(err => console.error('Toggle online gagal:', err))
             .finally(() => {
                 btn.disabled = false;
             });

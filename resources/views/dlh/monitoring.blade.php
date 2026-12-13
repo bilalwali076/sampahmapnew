@@ -1,25 +1,23 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="relative h-[calc(100vh-56px)]">
+<div style="position: relative; height: calc(100vh - 64px); width: 100%;">
     <div
-        class="absolute top-4 left-4 z-[1000] bg-white rounded-xl shadow-lg px-5 py-4 text-sm border border-green-100 min-w-[250px]">
-        <div class="font-bold text-green-700 text-base flex items-center gap-2">
+        style="position: absolute; top: 16px; left: 16px; z-index: 1000; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 14px 18px; font-size: 0.875rem; border: 1px solid #dcfce7; min-width: 240px;">
+        <div style="font-weight: 700; color: #15803d; font-size: 1rem; display: flex; align-items: center; gap: 8px;">
             <span>🚛</span> Live Tracking Armada
         </div>
-        <div id="status" class="text-xs font-medium text-gray-500 mt-2 flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-gray-300 animate-pulse"></div>
+        <div id="status" style="font-size: 0.75rem; font-weight: 500; color: #6b7280; margin-top: 8px; display: flex; align-items: center; gap: 8px;">
             Menghubungkan...
         </div>
     </div>
-    <div id="map" class="w-full h-full z-0"></div>
+    <div id="map" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;"></div>
 </div>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+@endsection
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+@push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const map = L.map('map').setView([-2.9761, 104.7754], 12);
@@ -147,6 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 },
                 credentials: 'same-origin'
             });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const json = await res.json();
 
             // --- 1. GAMBAR TRUK & RUTE ---
@@ -155,11 +154,12 @@ document.addEventListener('DOMContentLoaded', function() {
             let trukDiproses = null;
 
             data.forEach(item => {
-                seen.add(item.armada_id);
+                const key = String(item.supir_id || item.armada_id);
+                seen.add(key);
                 const pos = [item.latitude, item.longitude];
 
-                if (markers[item.armada_id]) {
-                    markers[item.armada_id].setLatLng(pos);
+                if (markers[key]) {
+                    markers[key].setLatLng(pos);
                 } else {
                     const marker = L.marker(pos, {
                         icon: createTruckIcon(),
@@ -167,13 +167,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     }).addTo(map);
 
                     // Plat nomor hanya muncul saat di-hover
-                    marker.bindTooltip(`Truk: ${item.plat_nomor}`, {
+                    marker.bindTooltip(`Truk: ${item.plat_nomor} (${item.supir})`, {
                         direction: 'top',
                         offset: [0, -20]
                     });
                     marker.bindPopup(`<b>Armada: ${item.plat_nomor}</b><br>Supir: ${item.supir}`);
 
-                    markers[item.armada_id] = marker;
+                    markers[key] = marker;
                 }
 
                 if (item.tujuan_lat && item.tujuan_lng) {
@@ -182,12 +182,12 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             Object.keys(markers).forEach(id => {
-                if (!seen.has(parseInt(id))) {
+                if (!seen.has(id)) {
                     map.removeLayer(markers[id]);
                     delete markers[id];
                     clearRoute();
                     statusEl.innerHTML =
-                        `<span class="text-gray-500 font-bold">● Standby (Tidak ada tugas aktif)</span>`;
+                        `<span style="color:#6b7280;font-weight:700;">● Standby (Tidak ada tugas aktif)</span>`;
                 }
             });
 
@@ -243,16 +243,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (json.semua_tps) {
                     json.semua_tps.forEach(item => {
-                        const tpsIcon = L.divIcon({
-                            html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
-                            className: 'bg-transparent',
-                            iconSize: [28, 28],
-                            iconAnchor: [14, 14]
-                        });
-
-                        if (markerTps[item.id]) {
-                            markerTps[item.id].setIcon(tpsIcon);
-                        } else {
+                        if (!markerTps[item.id]) {
+                            const tpsIcon = L.divIcon({
+                                html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
+                                className: 'bg-transparent',
+                                iconSize: [28, 28],
+                                iconAnchor: [14, 14]
+                            });
                             const marker = L.marker([item.latitude, item.longitude], {
                                 icon: tpsIcon
                             }).addTo(map);
@@ -270,13 +267,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
         } catch (err) {
-            statusEl.innerHTML = `<span class="text-red-500 font-bold">❌ Error Sinyal / API</span>`;
+            statusEl.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ Error Sinyal / API</span>`;
             console.error("API Error:", err);
         }
     }
 
-    setInterval(ambilData, 3000);
+    setInterval(function() {
+        if (!document.hidden) ambilData();
+    }, 10000);
     ambilData();
 });
 </script>
-@endsection
+@endpush
