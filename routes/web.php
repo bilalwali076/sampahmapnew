@@ -70,12 +70,21 @@ Route::middleware('auth')->group(function () {
     // API JSON: Data Armada untuk Peta DLH
     Route::middleware('role:dlh')->get('/api/monitoring', function () {
         $ids = LokasiArmada::selectRaw('MAX(id) as id')->groupBy('armada_id')->pluck('id');
-        $rows = LokasiArmada::with(['armada', 'supir'])
+        $lokasi = LokasiArmada::with(['armada', 'supir'])
             ->whereIn('id', $ids)
             ->whereHas('supir', function($q) { $q->where('is_online', true); })
+            ->get();
+        // Ambil tugas aktif semua supir sekaligus (hindari query per truk)
+        $tugasAktif = Penugasan::with('laporan')
+            ->whereIn('supir_id', $lokasi->pluck('supir_id')->unique())
+            ->whereIn('status_tugas', ['pending', 'diproses'])
+            ->orderBy('id')
             ->get()
-            ->map(function ($l) {
-                $tugas = Penugasan::where('supir_id', $l->supir_id)->whereIn('status_tugas', ['pending', 'diproses'])->with('laporan')->first();
+            ->unique('supir_id')
+            ->keyBy('supir_id');
+        $rows = $lokasi
+            ->map(function ($l) use ($tugasAktif) {
+                $tugas = $tugasAktif->get($l->supir_id);
                 $laporan = $tugas ? $tugas->laporan : null;
                 return [
                     'armada_id'     => $l->armada_id,

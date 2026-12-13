@@ -1035,12 +1035,12 @@ const urlParams = new URLSearchParams(window.location.search);
   
 })();
 
-// 🔥 LIVE TRACKING DLH: Update data truk tiap 5 detik
-setInterval(function() {
+// 🔥 LIVE TRACKING DLH: Update data truk tiap 15 detik (hanya untuk akun DLH)
+if (window.SM_ROLE === "dlh" && window.API_MONITORING) setInterval(function() {
     // Pastikan kita sedang di halaman yang punya peta
-    if (!document.getElementById("map")) return; 
+    if (!document.getElementById("map") || document.hidden) return;
 
-    fetch("/api/monitoring")
+    fetch(window.API_MONITORING, { headers: { Accept: "application/json" }, credentials: "same-origin" })
         .then(response => response.json())
         .then(data => {
             if (data.success && data.data) {
@@ -1070,4 +1070,4 @@ setInterval(function() {
             }
         })
         .catch(err => console.log("Menunggu data tracking..."));
-}, 5000); // 5000 milidetik = 5 detik
+}, 15000); // 15 detik

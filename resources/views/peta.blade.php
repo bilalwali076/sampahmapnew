@@ -88,35 +88,8 @@
 const tpsLocations = @json($tps);
 window.API_AKHIRI = "{{ route('api.akhiri') }}";
 
-// 🔥 FITUR BARU: Tarik data truk dari API dan tampilkan di peta publik
-document.addEventListener("DOMContentLoaded", function() {
-    setInterval(function() {
-        fetch("{{ route('api.monitoring') }}")
-            .then(res => res.json())
-            .then(data => {
-                if (!window.trukMarkers) window.trukMarkers = {};
-
-                (data.armada || []).forEach(item => {
-                    const pos = [item.latitude, item.longitude];
-                    if (window.trukMarkers[item.armada_id]) {
-                        window.trukMarkers[item.armada_id].setLatLng(pos);
-                    } else {
-                        const truckIcon = L.divIcon({
-                            html: `<div style="text-align:center;"><div style="font-size:30px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">🚛</div><div style="background:#059669; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px; white-space:nowrap;">${item.plat_nomor}</div></div>`,
-                            className: 'bg-transparent',
-                            iconSize: [40, 50],
-                            iconAnchor: [20, 50]
-                        });
-                        window.trukMarkers[item.armada_id] = L.marker(pos, {
-                            icon: truckIcon
-                        }).addTo(map);
-                        window.trukMarkers[item.armada_id].bindPopup(
-                            `<b>Armada: ${item.plat_nomor}</b><br>Supir: ${item.supir}`);
-                    }
-                });
-            }).catch(e => console.error(e));
-    }, 5000); // Update tiap 5 detik
-});
+window.SM_ROLE = @json(auth()->user()?->role);
+window.API_MONITORING = "{{ route('api.monitoring') }}";
 </script>
 <script src="{{ asset('js/map.js') }}"></script>
 @endpush

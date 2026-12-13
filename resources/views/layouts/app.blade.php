@@ -548,7 +548,13 @@
         const CSRF = document.querySelector('meta[name="csrf-token"]').content;
         const url = "{{ route('api.tracking') }}";
 
+        let lastSent = 0;
+
         function send(pos) {
+            const now = Date.now();
+            if (now - lastSent < 15000) return; // kirim paling sering tiap 15 detik
+            lastSent = now;
+
             fetch(url, {
                     method: 'POST',
                     headers: {
@@ -573,10 +579,7 @@
                 maximumAge: 5000,
                 timeout: 10000
             });
-    })(); <
-    <
-    script src = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" >
-    </script>
+    })();
     </script>
     @endif
 
