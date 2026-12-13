@@ -5,7 +5,14 @@
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#F0FDF4">
+    <meta name="theme-color" content="#064E3B">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SampahMap">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <title>SampahMap Palembang</title>
 
     <!-- Anti-Flash Theme -->
@@ -359,6 +366,13 @@
                         {{ auth()->user()->is_online ? '🟢 Online' : '🔴 Offline' }}
                     </button>
                     @endif
+
+                    <!-- 🔥 TOMBOL INSTALL PWA DI HP -->
+                    <button type="button" id="btnInstallPwa" data-pwa-install class="btn btn-primary btn-sm"
+                        style="display: none; align-items: center; gap: 5px; font-weight: bold; font-size: 0.78rem; padding: 6px 10px; border-radius: 8px;"
+                        title="Instal Aplikasi SampahMap">
+                        📲 Instal
+                    </button>
 
                     <!-- Tombol Mode Gelap/Terang -->
                     <button type="button" class="theme-toggle-btn" data-theme-toggle title="Ubah Tema"><span

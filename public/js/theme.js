@@ -180,9 +180,64 @@
   function initPWA() {
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
-      
+        navigator.serviceWorker.register("/sw.js").catch(function (err) {
+          console.warn("SW gagal didaftarkan:", err);
+        });
       });
     }
+
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    let deferredPrompt = null;
+
+    function updateInstallButtons(visible) {
+      document.querySelectorAll("[data-pwa-install]").forEach(function (btn) {
+        btn.style.display = visible && !isStandalone ? "inline-flex" : "none";
+      });
+    }
+
+    if (isStandalone) {
+      updateInstallButtons(false);
+      return;
+    }
+
+    // Di iOS atau perangkat mobile, tampilkan tombol panduan/install
+    if (isIOS || /Android/i.test(navigator.userAgent)) {
+      updateInstallButtons(true);
+    }
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      updateInstallButtons(true);
+    });
+
+    window.addEventListener("appinstalled", function () {
+      deferredPrompt = null;
+      updateInstallButtons(false);
+    });
+
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-pwa-install]");
+      if (!btn) return;
+
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.finally(function () {
+          deferredPrompt = null;
+        });
+      } else if (isIOS) {
+        alert(
+          'Cara Instal SampahMap di iPhone/iPad:\n1. Buka di browser Safari\n2. Ketuk ikon Share (kotak dengan panah ke atas)\n3. Pilih "Tambahkan ke Layar Utama" (Add to Home Screen)'
+        );
+      } else {
+        alert(
+          'Cara Instal SampahMap di HP:\n1. Ketuk ikon menu (⋮) di pojok kanan atas browser Chrome\n2. Pilih "Instal aplikasi" atau "Tambahkan ke layar utama"'
+        );
+      }
+    });
   }
 
   /* ---------- 5. HELPER ---------- */

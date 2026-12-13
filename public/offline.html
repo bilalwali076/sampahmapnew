@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#064E3B">
+    <title>Offline - SampahMap Palembang</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #F0FDF4;
+            color: #064E3B;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px 24px;
+            max-width: 380px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(6, 78, 59, 0.1);
+            border: 1px solid #dcfce7;
+        }
+        .icon { font-size: 48px; margin-bottom: 14px; }
+        h1 { font-size: 1.25rem; margin-bottom: 8px; }
+        p { font-size: 0.9rem; color: #4b5563; line-height: 1.5; margin-bottom: 20px; }
+        button {
+            background: #059669;
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:active { background: #047857; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">📡</div>
+        <h1>Anda Sedang Offline</h1>
+        <p>Koneksi internet terputus. Periksa jaringan seluler atau Wi-Fi Anda, lalu ketuk tombol di bawah untuk memuat ulang SampahMap.</p>
+        <button type="button" onclick="window.location.reload()">Coba Lagi</button>
+    </div>
+</body>
+</html>
