@@ -175,7 +175,7 @@
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     // Cek apakah user yang login adalah supir
-    @if(Auth::check() && Auth::user() - > role === 'supir')
+    @if(Auth::check() && Auth::user()->role === 'supir')
 
     if (navigator.geolocation) {
         // Minta izin lokasi
@@ -189,8 +189,10 @@ document.addEventListener("DOMContentLoaded", function() {
                             method: "POST",
                             headers: {
                                 "Content-Type": "application/json",
-                                "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "{{ csrf_token() }}",
+                                "Accept": "application/json"
                             },
+                            credentials: "same-origin",
                             body: JSON.stringify({
                                 latitude: position.coords.latitude,
                                 longitude: position.coords.longitude,
@@ -201,7 +203,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         .then(data => console.log("GPS terkirim:", data))
                         .catch(err => console.error("Gagal kirim GPS:", err));
                 });
-            }, 5000); // 5000 ms = 5 detik
+            }, 15000); // 15 detik
 
         }, function(error) {
             console.warn("Izin GPS ditolak atau tidak tersedia:", error.message);

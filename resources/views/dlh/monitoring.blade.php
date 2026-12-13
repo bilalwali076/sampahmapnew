@@ -191,9 +191,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
 
+            const tpsCount = (json.semua_tps || []).length;
+            const lapCount = (json.laporan_warga || []).length;
+            const trukCount = data.length;
+
             if (trukDiproses) {
                 statusEl.innerHTML =
-                    `<span class="text-green-600 font-bold">● LIVE: Memantau ${trukDiproses.plat_nomor} menuju TPS</span>`;
+                    `<span style="color:#16a34a;font-weight:700;">● LIVE: ${trukDiproses.plat_nomor} menuju TPS (${trukCount} supir · ${tpsCount} TPS · ${lapCount} laporan)</span>`;
 
                 const now = Date.now();
                 const isNewRoute = (!activeRoute || currentDestLat !== trukDiproses.tujuan_lat ||
@@ -211,63 +215,65 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } else {
                 statusEl.innerHTML =
-                    `<span class="text-gray-500 font-bold">● Standby (Tidak ada tugas aktif)</span>`;
+                    `<span style="color:#15803d;font-weight:700;">● Aktif: ${trukCount} supir online · ${tpsCount} TPS · ${lapCount} laporan</span>`;
                 clearRoute();
             }
 
             // --- 2. GAMBAR LAPORAN & TPS ---
-            try {
-                if (json.laporan_warga) {
-                    json.laporan_warga.forEach(item => {
-                        if (!markerLaporan[item.id]) {
-                            const reportIcon = L.divIcon({
-                                html: `<div style="background:#DC2626; color:white; width:24px; height:24px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:12px; box-shadow:0 2px 5px rgba(0,0,0,0.5);"><i class="fa-solid fa-triangle-exclamation"></i></div>`,
-                                className: 'bg-transparent',
-                                iconSize: [24, 24],
-                                iconAnchor: [12, 12]
-                            });
-                            const marker = L.marker([item.latitude, item.longitude], {
-                                icon: reportIcon
-                            }).addTo(map);
-                            marker.bindTooltip(`Laporan: ${item.jenis_laporan}`, {
-                                direction: 'top',
-                                offset: [0, -10]
-                            });
-                            marker.bindPopup(
-                                `<b>Laporan Warga</b><br>${item.jenis_laporan}<br><small>${item.alamat}</small>`
-                                );
-                            markerLaporan[item.id] = marker;
-                        }
-                    });
-                }
+            if (Array.isArray(json.laporan_warga)) {
+                json.laporan_warga.forEach(item => {
+                    const lat = parseFloat(item.latitude);
+                    const lng = parseFloat(item.longitude);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                    if (!markerLaporan[item.id]) {
+                        const reportIcon = L.divIcon({
+                            html: `<div style="background:#DC2626; color:white; width:24px; height:24px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:12px; box-shadow:0 2px 5px rgba(0,0,0,0.5);"><i class="fa-solid fa-triangle-exclamation"></i></div>`,
+                            className: 'bg-transparent',
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        });
+                        const marker = L.marker([lat, lng], {
+                            icon: reportIcon
+                        }).addTo(map);
+                        marker.bindTooltip(`Laporan: ${item.jenis_laporan}`, {
+                            direction: 'top',
+                            offset: [0, -10]
+                        });
+                        marker.bindPopup(
+                            `<b>Laporan Warga</b><br>${item.jenis_laporan}<br><small>${item.alamat}</small>`
+                        );
+                        markerLaporan[item.id] = marker;
+                    }
+                });
+            }
 
-                if (json.semua_tps) {
-                    json.semua_tps.forEach(item => {
-                        if (!markerTps[item.id]) {
-                            const tpsIcon = L.divIcon({
-                                html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
-                                className: 'bg-transparent',
-                                iconSize: [28, 28],
-                                iconAnchor: [14, 14]
-                            });
-                            const marker = L.marker([item.latitude, item.longitude], {
-                                icon: tpsIcon
-                            }).addTo(map);
-                            marker.bindTooltip(item.nama, {
-                                direction: 'top',
-                                offset: [0, -10]
-                            });
-                            marker.bindPopup(`<b>${item.nama}</b>`);
-                            markerTps[item.id] = marker;
-                        }
-                    });
-                }
-            } catch (err) {
-                console.warn("Gagal memuat TPS/Laporan:", err);
+            if (Array.isArray(json.semua_tps)) {
+                json.semua_tps.forEach(item => {
+                    const lat = parseFloat(item.latitude);
+                    const lng = parseFloat(item.longitude);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                    if (!markerTps[item.id]) {
+                        const tpsIcon = L.divIcon({
+                            html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
+                            className: 'bg-transparent',
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 14]
+                        });
+                        const marker = L.marker([lat, lng], {
+                            icon: tpsIcon
+                        }).addTo(map);
+                        marker.bindTooltip(item.nama, {
+                            direction: 'top',
+                            offset: [0, -10]
+                        });
+                        marker.bindPopup(`<b>${item.nama}</b>`);
+                        markerTps[item.id] = marker;
+                    }
+                });
             }
 
         } catch (err) {
-            statusEl.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ Error Sinyal / API</span>`;
+            statusEl.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ Error: ${err.message}</span>`;
             console.error("API Error:", err);
         }
     }

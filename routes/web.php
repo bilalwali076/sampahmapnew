@@ -105,9 +105,9 @@ Route::middleware('auth')->group(function () {
         return response()->json([
             'success' => true,
             'count'   => $rows->count(),
-            'data'    => $rows,
-            'laporan_warga' => \App\Models\LaporanSampah::whereIn('status', ['pending', 'diproses'])->whereNotNull('latitude')->whereNotNull('longitude')->get(['id', 'jenis_laporan', 'alamat', 'latitude', 'longitude']),
-            'semua_tps'     => \App\Models\Tps::whereNotNull('latitude')->whereNotNull('longitude')->get()->map(fn($t) => ['id' => $t->id, 'nama' => $t->nama, 'latitude' => (float)$t->latitude, 'longitude' => (float)$t->longitude])
+            'data'    => $rows->values(),
+            'laporan_warga' => \App\Models\LaporanSampah::whereIn('status', ['pending', 'diproses'])->whereNotNull('latitude')->whereNotNull('longitude')->get(['id', 'jenis_laporan', 'alamat', 'latitude', 'longitude'])->values(),
+            'semua_tps'     => \App\Models\Tps::whereNotNull('latitude')->whereNotNull('longitude')->get()->map(fn($t) => ['id' => $t->id, 'nama' => $t->nama, 'latitude' => (float)$t->latitude, 'longitude' => (float)$t->longitude])->values()
         ]);
     })->name('api.monitoring');
 
