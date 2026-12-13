@@ -203,7 +203,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         .then(data => console.log("GPS terkirim:", data))
                         .catch(err => console.error("Gagal kirim GPS:", err));
                 });
-            }, 15000); // 15 detik
+            }, 3000); // 3 detik
 
         }, function(error) {
             console.warn("Izin GPS ditolak atau tidak tersedia:", error.message);

@@ -69,16 +69,20 @@ Route::middleware('auth')->group(function () {
 
     // API JSON: Data Armada untuk Peta DLH
     Route::middleware('role:dlh')->get('/api/monitoring', function () {
-        $ids = LokasiArmada::selectRaw('MAX(id) as id')->groupBy('supir_id')->pluck('id');
         $lokasi = LokasiArmada::with(['armada', 'supir'])
-            ->whereIn('id', $ids)
             ->whereHas('supir', function($q) { $q->where('is_online', true); })
-            ->get();
-        // Ambil tugas aktif semua supir sekaligus (hindari query per truk)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('supir_id')
+            ->values();
+        // Ambil tugas aktif semua supir sekaligus (prioritaskan yang sedang 'diproses')
         $tugasAktif = Penugasan::with('laporan')
             ->whereIn('supir_id', $lokasi->pluck('supir_id')->unique())
             ->whereIn('status_tugas', ['pending', 'diproses'])
-            ->orderBy('id')
+            ->orderByRaw("CASE WHEN status_tugas = 'diproses' THEN 0 ELSE 1 END")
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->get()
             ->unique('supir_id')
             ->keyBy('supir_id');
@@ -86,6 +90,27 @@ Route::middleware('auth')->group(function () {
             ->map(function ($l) use ($tugasAktif) {
                 $tugas = $tugasAktif->get($l->supir_id);
                 $laporan = $tugas ? $tugas->laporan : null;
+                $sedangDiprosesLaporan = $tugas && $tugas->status_tugas === 'diproses' && $laporan;
+                $punyaTujuanRutin = $l->tujuan_lat !== null && $l->tujuan_lng !== null;
+
+                if ($sedangDiprosesLaporan) {
+                    $tujuanAlamat = $laporan->alamat ?? 'Laporan Warga';
+                    $tujuanLat = (float) $laporan->latitude;
+                    $tujuanLng = (float) $laporan->longitude;
+                } elseif ($punyaTujuanRutin) {
+                    $tujuanAlamat = $l->nama_tujuan ?? 'TPS Tujuan';
+                    $tujuanLat = (float) $l->tujuan_lat;
+                    $tujuanLng = (float) $l->tujuan_lng;
+                } elseif ($laporan) {
+                    $tujuanAlamat = $laporan->alamat ?? 'Laporan Warga';
+                    $tujuanLat = (float) $laporan->latitude;
+                    $tujuanLng = (float) $laporan->longitude;
+                } else {
+                    $tujuanAlamat = 'Standby (Tidak ada tugas)';
+                    $tujuanLat = null;
+                    $tujuanLng = null;
+                }
+
                 return [
                     'supir_id'      => $l->supir_id,
                     'armada_id'     => $l->armada_id,
@@ -95,10 +120,10 @@ Route::middleware('auth')->group(function () {
                     'longitude'     => (float) $l->longitude,
                     'updated_at'    => $l->updated_at?->toIso8601String(),
                     'fresh'         => $l->updated_at && $l->updated_at->gt(now()->subMinutes(5)),
-                    'status_tugas'  => $tugas?->status_tugas ?? 'tidak_ada',
-                    'tujuan_alamat' => $laporan?->alamat ?? $l?->nama_tujuan ?? 'Standby (Tidak ada tugas)',
-                    'tujuan_lat'    => $laporan?->latitude ?? $l?->tujuan_lat,
-                    'tujuan_lng'    => $laporan?->longitude ?? $l?->tujuan_lng,
+                    'status_tugas'  => $tugas?->status_tugas ?? ($punyaTujuanRutin ? 'diproses' : 'tidak_ada'),
+                    'tujuan_alamat' => $tujuanAlamat,
+                    'tujuan_lat'    => $tujuanLat,
+                    'tujuan_lng'    => $tujuanLng,
                 ];
             });
 
@@ -135,9 +160,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:supir')->post('/api/tracking', function (Request $request) {
         try {
             $supir_id = Auth::id();
-            $armada_id = $request->armada_id ?? Armada::first()?->id;
+            $lokasi = LokasiArmada::where('supir_id', $supir_id)->orderByDesc('updated_at')->orderByDesc('id')->first();
+            $armada_id = $request->armada_id ?? $lokasi?->armada_id ?? Armada::first()?->id;
             if (!$armada_id) return response()->json(['status' => 'error', 'message' => 'Tidak ada armada'], 422);
-            LokasiArmada::updateOrCreate(['supir_id' => $supir_id], ['armada_id' => $armada_id, 'latitude' => $request->latitude, 'longitude' => $request->longitude]);
+            if ($lokasi) {
+                $lokasi->update(['armada_id' => $armada_id, 'latitude' => $request->latitude, 'longitude' => $request->longitude]);
+            } else {
+                LokasiArmada::create(['supir_id' => $supir_id, 'armada_id' => $armada_id, 'latitude' => $request->latitude, 'longitude' => $request->longitude]);
+            }
             return response()->json(['status' => 'success']);
         } catch (\Exception $e) {
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
@@ -145,12 +175,12 @@ Route::middleware('auth')->group(function () {
     })->name('api.tracking');
 
     Route::middleware('role:supir')->post('/api/supir/set-tujuan', function (Request $request) {
-        $lokasi = LokasiArmada::where('supir_id', Auth::id())->first();
-        if ($lokasi) {
-            $lokasi->update(['nama_tujuan' => $request->nama_tujuan, 'tujuan_lat' => $request->tujuan_lat, 'tujuan_lng' => $request->tujuan_lng]);
-            return response()->json(['success' => true]);
-        }
-        return response()->json(['success' => false]);
+        $updated = LokasiArmada::where('supir_id', Auth::id())->update([
+            'nama_tujuan' => $request->nama_tujuan,
+            'tujuan_lat' => $request->tujuan_lat,
+            'tujuan_lng' => $request->tujuan_lng,
+        ]);
+        return response()->json(['success' => $updated > 0]);
     })->name('api.set_tujuan');
 
     Route::middleware('role:supir')->post('/api/supir/akhiri-navigasi', function () {

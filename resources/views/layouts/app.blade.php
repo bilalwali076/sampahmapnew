@@ -559,11 +559,13 @@
         const url = "{{ route('api.tracking') }}";
 
         let lastSent = 0;
+        let isSending = false;
 
         function send(pos) {
             const now = Date.now();
-            if (now - lastSent < 15000) return; // kirim paling sering tiap 15 detik
+            if (isSending || now - lastSent < 3000) return; // kirim paling sering tiap 3 detik
             lastSent = now;
+            isSending = true;
 
             fetch(url, {
                     method: 'POST',
@@ -580,7 +582,8 @@
                 })
                 .then(r => r.json())
                 .then(d => console.log('[tracking]', d))
-                .catch(e => console.error('[tracking]', e));
+                .catch(e => console.error('[tracking]', e))
+                .finally(() => { isSending = false; });
         }
 
         navigator.geolocation.watchPosition(send,

@@ -1070,4 +1070,4 @@ if (window.SM_ROLE === "dlh" && window.API_MONITORING) setInterval(function() {
             }
         })
         .catch(err => console.log("Menunggu data tracking..."));
-}, 15000); // 15 detik
+}, 3000); // 3 detik
