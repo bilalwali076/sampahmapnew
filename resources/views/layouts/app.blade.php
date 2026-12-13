@@ -598,6 +598,142 @@
 
     @stack('js')
 
+    <!-- 🔥 AUTO-UPDATE REALTIME 3 DETIK UNTUK SELURUH HALAMAN -->
+    <script>
+    (function() {
+        const path = window.location.pathname;
+        // Halaman form murni / peta dikelola oleh script petanya masing-masing
+        const skipDomSwap = path.startsWith('/lapor') || path.startsWith('/profile') || path.endsWith('/selesai');
+        let isSyncing = false;
+        let lastMainSig = null;
+
+        function stampSelects(root) {
+            if (!root) return;
+            root.querySelectorAll('select').forEach(s => {
+                if (s.dataset.initVal === undefined) s.dataset.initVal = s.value;
+            });
+        }
+
+        function normalizeHtml(html) {
+            return String(html || '')
+                .replace(/name="_token"\s+value="[^"]*"/g, 'name="_token"')
+                .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function isUserInteracting(main) {
+            const active = document.activeElement;
+            if (active && main.contains(active) && ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(active.tagName)) {
+                return true;
+            }
+            const files = main.querySelectorAll('input[type="file"]');
+            for (const f of files) {
+                if (f.files && f.files.length > 0) return true;
+            }
+            const inputs = main.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]), textarea');
+            for (const inp of inputs) {
+                if (inp.value !== inp.defaultValue) return true;
+            }
+            const selects = main.querySelectorAll('select');
+            for (const sel of selects) {
+                if (sel.dataset.initVal !== undefined && sel.value !== sel.dataset.initVal) return true;
+            }
+            if (main.querySelectorAll('.tps-row').length > 1) return true;
+            return false;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const main = document.getElementById('main');
+            if (main) {
+                stampSelects(main);
+                lastMainSig = normalizeHtml(main.innerHTML);
+            }
+
+            setInterval(async function() {
+                if (document.hidden || isSyncing) return;
+
+                // 1. Jika di Beranda (/), update statistik realtime dari /api/live-peta
+                if (document.getElementById('previewMap') || document.getElementById('statLokasi')) {
+                    isSyncing = true;
+                    try {
+                        const res = await fetch('/api/live-peta?t=' + Date.now(), {
+                            headers: { 'Accept': 'application/json' },
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data && data.stats) {
+                                const elLok = document.getElementById('statLokasi');
+                                const elAkt = document.getElementById('statAktif');
+                                const elKon = document.getElementById('statKontributor');
+                                if (elLok) elLok.textContent = data.stats.lokasi;
+                                if (elAkt) elAkt.textContent = data.stats.laporan_aktif;
+                                if (elKon) elKon.textContent = data.stats.kontributor;
+                                document.querySelectorAll('[data-total-lokasi]').forEach(el => {
+                                    el.textContent = data.stats.lokasi;
+                                });
+                            }
+                        }
+                    } catch (e) {} finally {
+                        isSyncing = false;
+                    }
+                    return;
+                }
+
+                // 2. Halaman peta (/peta & /dlh/monitoring) sudah punya poller 3 detik khusus peta
+                if (skipDomSwap || document.getElementById('map') || document.getElementById('reportMap')) {
+                    return;
+                }
+
+                // 3. Halaman daftar / dashboard / verifikasi / riwayat / kelola / tugas supir
+                const mainEl = document.getElementById('main');
+                if (!mainEl || isUserInteracting(mainEl)) return;
+
+                isSyncing = true;
+                try {
+                    const res = await fetch(window.location.href, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Live-Sync': '1' },
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+                    if (!res.ok || res.redirected) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                    // Sinkronkan tombol Online/Offline supir di header jika berubah
+                    const curBtn = document.getElementById('btnToggleOnline');
+                    const newBtn = doc.getElementById('btnToggleOnline');
+                    if (curBtn && newBtn && !curBtn.disabled && curBtn.innerHTML.trim() !== newBtn.innerHTML.trim()) {
+                        curBtn.innerHTML = newBtn.innerHTML;
+                        curBtn.className = newBtn.className;
+                    }
+
+                    const newMain = doc.getElementById('main');
+                    if (!newMain || isUserInteracting(mainEl)) return;
+
+                    const nextSig = normalizeHtml(newMain.innerHTML);
+                    if (lastMainSig !== null && nextSig !== lastMainSig) {
+                        // Hapus tag script di dalam konten baru agar tidak deklarasi ulang variabel global
+                        newMain.querySelectorAll('script').forEach(s => s.remove());
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+                        mainEl.innerHTML = newMain.innerHTML;
+                        if (csrf) {
+                            mainEl.querySelectorAll('input[name="_token"]').forEach(inp => { inp.value = csrf; });
+                        }
+                        stampSelects(mainEl);
+                        lastMainSig = normalizeHtml(mainEl.innerHTML);
+                    } else {
+                        lastMainSig = nextSig;
+                    }
+                } catch (e) {} finally {
+                    isSyncing = false;
+                }
+            }, 3000);
+        });
+    })();
+    </script>
+
 </body>
 
 </html>

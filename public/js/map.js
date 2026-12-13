@@ -87,24 +87,45 @@ function openLocationPopup(location) {
     .openOn(map);
 }
 
-locations.forEach(function (location) {
-  const key = categoryOf(location);
-  const cat = CATEGORY[key];
+function tpsSignature(list) {
+  return (list || []).map(function (l) {
+    const p = l.position || [];
+    return [l.name, l.type, l.description, p[0], p[1]].join("|");
+  }).join(";;");
+}
 
-  const marker = L.marker(location.position, {
-    icon: SM.pinIcon(cat.color, cat.icon),
-    title: location.name,
-    riseOnHover: true,
+function renderAllLocations(list) {
+  Object.keys(layerGroups).forEach(function (k) {
+    layerGroups[k].clearLayers();
   });
-
-  marker.bindTooltip(location.name, { direction: "right", offset: [4, 0] });
-  marker.bindPopup(createPopupContent(location), POPUP_OPTIONS);
-  marker.on("click", function () {
-    selectedLocation = location;
+  locations.length = 0;
+  (list || []).forEach(function (loc) {
+    if (loc && Array.isArray(loc.position) && loc.position.length === 2) {
+      locations.push(loc);
+    }
   });
+  locations.forEach(function (location) {
+    const key = categoryOf(location);
+    const cat = CATEGORY[key];
 
-  marker.addTo(layerGroups[key]);
-});
+    const marker = L.marker(location.position, {
+      icon: SM.pinIcon(cat.color, cat.icon),
+      title: location.name,
+      riseOnHover: true,
+    });
+
+    marker.bindTooltip(location.name, { direction: "right", offset: [4, 0] });
+    marker.bindPopup(createPopupContent(location), POPUP_OPTIONS);
+    marker.on("click", function () {
+      selectedLocation = location;
+    });
+
+    marker.addTo(layerGroups[key]);
+  });
+}
+
+let currentTpsSig = tpsSignature(locations);
+renderAllLocations(locations.slice());
 
 function updateChipCounts() {
   const counts = {};
@@ -1035,39 +1056,68 @@ const urlParams = new URLSearchParams(window.location.search);
   
 })();
 
-// 🔥 LIVE TRACKING DLH: Update data truk tiap 15 detik (hanya untuk akun DLH)
-if (window.SM_ROLE === "dlh" && window.API_MONITORING) setInterval(function() {
-    // Pastikan kita sedang di halaman yang punya peta
-    if (!document.getElementById("map") || document.hidden) return;
+// 🔥 SINKRONISASI REALTIME PETA TIAP 3 DETIK (TPS + TRUK ONLINE UNTUK SEMUA PENGGUNA)
+(function () {
+    let isLivePolling = false;
+    function pollLivePeta() {
+        if (!document.getElementById("map") || document.hidden || isLivePolling) return;
+        isLivePolling = true;
 
-    fetch(window.API_MONITORING, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success && data.data) {
-                data.data.forEach(truk => {
-                    // Jika truk sudah ada di peta, geser posisinya
-                    if (window.trukMarkers && window.trukMarkers[truk.armada_id]) {
-                        window.trukMarkers[truk.armada_id].setLatLng([truk.latitude, truk.longitude]);
-                    } 
-                    // Jika belum ada, buat marker baru
-                    else {
-                        if (!window.trukMarkers) window.trukMarkers = {};
-                        
+        fetch("/api/live-peta?t=" + Date.now(), { headers: { Accept: "application/json" }, credentials: "same-origin" })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) {
+                if (!data || !data.success) return;
+
+                // 1. Sinkronisasi titik TPS (tambah/ubah/hapus otomatis)
+                if (Array.isArray(data.tps)) {
+                    const nextSig = tpsSignature(data.tps);
+                    if (nextSig !== currentTpsSig) {
+                        currentTpsSig = nextSig;
+                        renderAllLocations(data.tps);
+                        updateChipCounts();
+                    }
+                }
+
+                // 2. Sinkronisasi posisi truk online (tambah/geser/hapus otomatis)
+                if (!window.trukMarkers) window.trukMarkers = {};
+                const seenTrucks = new Set();
+
+                (data.armada || []).forEach(function (truk) {
+                    const key = String(truk.supir_id || truk.armada_id);
+                    const lat = parseFloat(truk.latitude);
+                    const lng = parseFloat(truk.longitude);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                    seenTrucks.add(key);
+
+                    if (window.trukMarkers[key]) {
+                        window.trukMarkers[key].setLatLng([lat, lng]);
+                    } else {
                         const truckIcon = L.divIcon({
-                            html: `<div style="text-align:center;"><div style="font-size:30px;">🚛</div><div style="background:#059669; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px;">${truk.plat_nomor}</div></div>`,
-                            className: 'bg-transparent',
+                            html: `<div style="text-align:center;"><div style="font-size:30px;">🚛</div><div style="background:#059669; color:white; font-weight:bold; font-size:10px; padding:2px 6px; border-radius:6px; margin-top:-5px; white-space:nowrap;">${truk.plat_nomor}</div></div>`,
+                            className: "bg-transparent",
                             iconSize: [40, 50],
                             iconAnchor: [20, 50]
                         });
 
-                        window.trukMarkers[truk.armada_id] = L.marker([truk.latitude, truk.longitude], {
+                        window.trukMarkers[key] = L.marker([lat, lng], {
                             icon: truckIcon
                         }).addTo(map);
-                        
-                        window.trukMarkers[truk.armada_id].bindPopup(`<b>Armada: ${truk.plat_nomor}</b><br>Supir: ${truk.supir}`);
+
+                        window.trukMarkers[key].bindPopup(`<b>Armada: ${truk.plat_nomor}</b><br>Supir: ${truk.supir}`);
                     }
                 });
-            }
-        })
-        .catch(err => console.log("Menunggu data tracking..."));
-}, 3000); // 3 detik
+
+                Object.keys(window.trukMarkers).forEach(function (key) {
+                    if (!seenTrucks.has(key)) {
+                        map.removeLayer(window.trukMarkers[key]);
+                        delete window.trukMarkers[key];
+                    }
+                });
+            })
+            .catch(function () {})
+            .finally(function () { isLivePolling = false; });
+    }
+
+    setInterval(pollLivePeta, 3000);
+    pollLivePeta();
+})();

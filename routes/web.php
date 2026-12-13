@@ -22,6 +22,45 @@ Route::get('/peta', [PageController::class, 'peta'])->name('peta');
 Route::get('/edukasi', [PageController::class, 'edukasi'])->name('edukasi');
 Route::get('/tentang', [PageController::class, 'tentang'])->name('tentang');
 
+// API JSON Publik: Sinkronisasi realtime 3 detik untuk Peta & Beranda
+Route::get('/api/live-peta', function () {
+    $tpsRows = \App\Models\Tps::whereNotNull('latitude')->whereNotNull('longitude')->get();
+    $tps = $tpsRows->map(fn ($item) => [
+        'id' => $item->id,
+        'name' => $item->nama,
+        'type' => strtolower((string) $item->tipe),
+        'description' => $item->alamat,
+        'position' => [(float) $item->latitude, (float) $item->longitude],
+    ])->values();
+
+    $armada = LokasiArmada::with(['armada', 'supir'])
+        ->whereHas('supir', fn ($q) => $q->where('is_online', true))
+        ->orderByDesc('updated_at')
+        ->orderByDesc('id')
+        ->get()
+        ->unique('supir_id')
+        ->values()
+        ->map(fn ($l) => [
+            'supir_id' => $l->supir_id,
+            'armada_id' => $l->armada_id,
+            'plat_nomor' => $l->armada?->plat_nomor ?? '-',
+            'supir' => $l->supir?->name ?? '-',
+            'latitude' => (float) $l->latitude,
+            'longitude' => (float) $l->longitude,
+        ]);
+
+    return response()->json([
+        'success' => true,
+        'tps' => $tps,
+        'armada' => $armada,
+        'stats' => [
+            'lokasi' => $tps->count(),
+            'laporan_aktif' => \App\Models\LaporanSampah::whereIn('status', ['pending', 'diproses'])->count(),
+            'kontributor' => \App\Models\LaporanSampah::distinct('user_id')->count('user_id'),
+        ],
+    ]);
+})->name('api.live_peta');
+
 // ==========================================
 // RUTE SETELAH LOGIN
 // ==========================================

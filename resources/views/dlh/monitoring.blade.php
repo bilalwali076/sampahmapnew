@@ -154,6 +154,8 @@ document.addEventListener('DOMContentLoaded', function() {
             entry.destMarker = destMarker;
             entry.destLat = item.tujuan_lat;
             entry.destLng = item.tujuan_lng;
+            entry.truckLat = item.latitude;
+            entry.truckLng = item.longitude;
             entry.lastDrawTime = Date.now();
 
             if (isNewRoute) {
@@ -198,6 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (markers[key]) {
                     markers[key].setLatLng(pos);
+                    markers[key].setPopupContent(`<b>Armada: ${item.plat_nomor}</b><br>Supir: ${item.supir}<br>Tujuan: ${item.tujuan_alamat}`);
                 } else {
                     const marker = L.marker(pos, {
                         icon: createTruckIcon(color),
@@ -229,7 +232,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     const existing = routesBySupir[key];
                     const isNewRoute = !existing || !existing.routeLayer ||
                         existing.destLat !== destLat || existing.destLng !== destLng;
-                    const isTimeToUpdate = !existing || !existing.lastDrawTime || (now - existing.lastDrawTime > 12000);
+                    const movedMeters = (existing && Number.isFinite(existing.truckLat))
+                        ? map.distance([lat, lng], [existing.truckLat, existing.truckLng])
+                        : Infinity;
+                    const isTimeToUpdate = movedMeters >= 15 || !existing || !existing.lastDrawTime || (now - existing.lastDrawTime > 9000);
 
                     if (isNewRoute || isTimeToUpdate) {
                         drawRouteForSupir(key, normalizedItem, color, isNewRoute);
@@ -260,13 +266,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     `<span style="color:#15803d;font-weight:700;">● Aktif: ${trukCount} supir online · ${tpsCount} TPS · ${lapCount} laporan</span>`;
             }
 
-            // --- 2. GAMBAR LAPORAN & TPS ---
+            // --- 2. GAMBAR & SINKRONISASI LAPORAN & TPS (TAMBAH / UPDATE / HAPUS REALTIME 3 DETIK) ---
+            const seenLap = new Set();
             if (Array.isArray(json.laporan_warga)) {
                 json.laporan_warga.forEach(item => {
                     const lat = parseFloat(item.latitude);
                     const lng = parseFloat(item.longitude);
                     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-                    if (!markerLaporan[item.id]) {
+                    const idKey = String(item.id);
+                    seenLap.add(idKey);
+                    if (markerLaporan[idKey]) {
+                        markerLaporan[idKey].setLatLng([lat, lng]);
+                    } else {
                         const reportIcon = L.divIcon({
                             html: `<div style="background:#DC2626; color:white; width:24px; height:24px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:12px; box-shadow:0 2px 5px rgba(0,0,0,0.5);"><i class="fa-solid fa-triangle-exclamation"></i></div>`,
                             className: 'bg-transparent',
@@ -283,17 +294,29 @@ document.addEventListener('DOMContentLoaded', function() {
                         marker.bindPopup(
                             `<b>Laporan Warga</b><br>${item.jenis_laporan}<br><small>${item.alamat}</small>`
                         );
-                        markerLaporan[item.id] = marker;
+                        markerLaporan[idKey] = marker;
                     }
                 });
             }
+            Object.keys(markerLaporan).forEach(idKey => {
+                if (!seenLap.has(idKey)) {
+                    map.removeLayer(markerLaporan[idKey]);
+                    delete markerLaporan[idKey];
+                }
+            });
 
+            const seenTps = new Set();
             if (Array.isArray(json.semua_tps)) {
                 json.semua_tps.forEach(item => {
                     const lat = parseFloat(item.latitude);
                     const lng = parseFloat(item.longitude);
                     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-                    if (!markerTps[item.id]) {
+                    const idKey = String(item.id);
+                    seenTps.add(idKey);
+                    if (markerTps[idKey]) {
+                        markerTps[idKey].setLatLng([lat, lng]);
+                        markerTps[idKey].setPopupContent(`<b>${item.nama}</b>`);
+                    } else {
                         const tpsIcon = L.divIcon({
                             html: `<div style="background:#166534; color:white; width:28px; height:28px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 5px rgba(0,0,0,0.4);"><i class="fa-solid fa-trash-can"></i></div>`,
                             className: 'bg-transparent',
@@ -308,10 +331,16 @@ document.addEventListener('DOMContentLoaded', function() {
                             offset: [0, -10]
                         });
                         marker.bindPopup(`<b>${item.nama}</b>`);
-                        markerTps[item.id] = marker;
+                        markerTps[idKey] = marker;
                     }
                 });
             }
+            Object.keys(markerTps).forEach(idKey => {
+                if (!seenTps.has(idKey)) {
+                    map.removeLayer(markerTps[idKey]);
+                    delete markerTps[idKey];
+                }
+            });
 
         } catch (err) {
             statusEl.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ Error: ${err.message}</span>`;
