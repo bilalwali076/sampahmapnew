@@ -58,7 +58,7 @@
         height: 100vh;
         left: 0;
         top: 0;
-        z-index: 1000;
+        z-index: 1200;
         padding: 20px 0;
         overflow-y: auto;
         transition: transform 0.3s ease;
@@ -189,7 +189,7 @@
         right: 0;
         bottom: 0;
         background: rgba(0, 0, 0, 0.5);
-        z-index: 999;
+        z-index: 1150;
         opacity: 0;
         transition: opacity 0.3s ease;
     }
@@ -323,11 +323,29 @@
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
                     </svg> Tentang</a>
+                @else
+                <a class="sidebar-link {{ request()->routeIs('beranda') ? 'is-active' : '' }}"
+                    href="{{ route('beranda') }}"><svg class="i">
+                        <use href="#i-home" />
+                    </svg> Beranda</a>
+                <a class="sidebar-link {{ request()->routeIs('peta') ? 'is-active' : '' }}"
+                    href="{{ route('peta') }}"><svg class="i">
+                        <use href="#i-map" />
+                    </svg> Peta Sampah</a>
+                <a class="sidebar-link {{ request()->routeIs('edukasi') ? 'is-active' : '' }}"
+                    href="{{ route('edukasi') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Edukasi</a>
+                <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
+                    href="{{ route('tentang') }}"><svg class="i">
+                        <use href="#i-info" />
+                    </svg> Tentang</a>
                 @endif
             </nav>
 
-            <div style="padding: 20px;">
-                <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 15px;">
+            <div style="padding: 16px 20px calc(28px + env(safe-area-inset-bottom));">
+                <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 14px;">
+                @auth
                 <a class="sidebar-link" style="padding: 10px 0; border: none;" href="{{ route('logout') }}"
                     onclick="event.preventDefault(); document.getElementById('logout-form-sidebar').submit();">
                     <svg class="i">
@@ -336,6 +354,18 @@
                 </a>
                 <form id="logout-form-sidebar" action="{{ route('logout') }}" method="POST" style="display: none;">@csrf
                 </form>
+                @else
+                <a class="sidebar-link" style="padding: 10px 14px; border: none; background: #059669; color: #fff; border-radius: 10px; justify-content: center; font-weight: 700; margin-bottom: 8px;"
+                    href="{{ route('login') }}">
+                    <svg class="i">
+                        <use href="#i-user" />
+                    </svg> Masuk (Login)
+                </a>
+                <a class="sidebar-link" style="padding: 8px 14px; border: 1px solid rgba(255,255,255,0.25); color: #fff; border-radius: 10px; justify-content: center; font-size: 0.85rem;"
+                    href="{{ route('register') }}">
+                    Daftar Akun
+                </a>
+                @endauth
             </div>
         </aside>
 
@@ -366,6 +396,14 @@
                         {{ auth()->user()->is_online ? '🟢 Online' : '🔴 Offline' }}
                     </button>
                     @endif
+
+                    <!-- 🔥 TOMBOL LOGIN DI HEADER (Saat Belum Login) -->
+                    @guest
+                    <a href="{{ route('login') }}" class="btn btn-primary btn-sm"
+                        style="font-weight: bold; font-size: 0.8rem; padding: 6px 14px; border-radius: 8px; text-decoration: none;">
+                        Masuk
+                    </a>
+                    @endguest
 
                     <!-- 🔥 TOMBOL INSTALL PWA DI HP -->
                     <button type="button" id="btnInstallPwa" data-pwa-install class="btn btn-primary btn-sm"
@@ -446,10 +484,17 @@
                 class="i">
                 <use href="#i-book" />
             </svg><small>Edukasi</small></a>
+        @auth
         <a class="nav-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
             href="{{ route('profile.edit') }}"><svg class="i">
                 <use href="#i-user" />
             </svg><small>Profil</small></a>
+        @else
+        <a class="nav-item {{ request()->routeIs('login') ? 'is-active' : '' }}"
+            href="{{ route('login') }}"><svg class="i">
+                <use href="#i-user" />
+            </svg><small>Masuk</small></a>
+        @endauth
         @endif
     </nav>
 

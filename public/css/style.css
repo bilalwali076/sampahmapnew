@@ -468,7 +468,8 @@ h1 { font-weight: 900; line-height: 1.2; }
   bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 1100;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: end;
   width: min(100% - 24px, 440px);
   height: 64px;
