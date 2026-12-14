@@ -39,6 +39,12 @@ class PasswordOtpController extends Controller
             ]);
         }
 
+        if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username')) || empty(config('mail.mailers.smtp.password'))) {
+            return back()->withInput()->withErrors([
+                'email' => 'Server email Gmail belum aktif. Admin perlu mengisi MAIL_MAILER=smtp, MAIL_HOST=smtp.gmail.com, MAIL_PORT=587, MAIL_USERNAME, dan MAIL_PASSWORD (App Password Google) di Environment Variables Vercel.',
+            ]);
+        }
+
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         DB::table('password_reset_tokens')->updateOrInsert(
