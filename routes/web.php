@@ -29,6 +29,7 @@ Route::get('/api/live-peta', function () {
         'id' => $item->id,
         'name' => $item->nama,
         'type' => strtolower((string) $item->tipe),
+        'kecamatan' => $item->kecamatan ?? '',
         'description' => $item->alamat,
         'position' => [(float) $item->latitude, (float) $item->longitude],
     ])->values();

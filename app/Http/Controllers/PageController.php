@@ -17,6 +17,7 @@ class PageController extends Controller
                 'id' => $item->id,
                 'name' => $item->nama,
                 'type' => strtolower((string) $item->tipe),
+                'kecamatan' => $item->kecamatan ?? '',
                 'description' => $item->alamat,
                 'position' => [(float)$item->latitude, (float)$item->longitude]
             ];
@@ -69,8 +70,15 @@ class PageController extends Controller
                 ->all();
         }
 
+        $kecamatanList = Tps::whereNotNull('kecamatan')
+            ->where('kecamatan', '!=', '')
+            ->distinct()
+            ->orderBy('kecamatan')
+            ->pluck('kecamatan')
+            ->values();
+
         // Kirim data ke view peta
-        return view('peta', compact('tps', 'penugasan_aktif', 'supirTpsIds', 'supirLaporan'));
+        return view('peta', compact('tps', 'penugasan_aktif', 'supirTpsIds', 'supirLaporan', 'kecamatanList'));
     }
 
     public function edukasi()

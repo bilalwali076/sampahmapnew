@@ -105,22 +105,30 @@ function openLocationPopup(location) {
     .openOn(map);
 }
 
+let activeKecamatanFilter = "";
+let allLocationsCache = locations.slice();
+
 function tpsSignature(list) {
   return (list || []).map(function (l) {
     const p = l.position || [];
-    return [l.name, l.type, l.description, p[0], p[1]].join("|");
+    return [l.name, l.type, l.kecamatan || "", l.description, p[0], p[1]].join("|");
   }).join(";;");
 }
 
 function renderAllLocations(list) {
+  if (Array.isArray(list)) {
+    allLocationsCache = list.filter(function (loc) {
+      return loc && Array.isArray(loc.position) && loc.position.length === 2;
+    });
+  }
   Object.keys(layerGroups).forEach(function (k) {
     layerGroups[k].clearLayers();
   });
   locations.length = 0;
-  (list || []).forEach(function (loc) {
-    if (loc && Array.isArray(loc.position) && loc.position.length === 2) {
-      locations.push(loc);
-    }
+  const qKec = String(activeKecamatanFilter || "").toLowerCase().trim();
+  allLocationsCache.forEach(function (loc) {
+    if (qKec && String(loc.kecamatan || "").toLowerCase() !== qKec) return;
+    locations.push(loc);
   });
   locations.forEach(function (location) {
     const key = categoryOf(location);
@@ -144,6 +152,39 @@ function renderAllLocations(list) {
 
 let currentTpsSig = tpsSignature(locations);
 renderAllLocations(locations.slice());
+
+// 🔥 Filter Kecamatan TPS + Tombol Cepat TPS Terdekat
+(function () {
+  const kecSelect = document.getElementById("filterKecamatan");
+  if (kecSelect) {
+    kecSelect.addEventListener("change", function () {
+      activeKecamatanFilter = kecSelect.value || "";
+      renderAllLocations(null);
+      updateChipCounts();
+      if (locations.length > 0) {
+        const bounds = L.latLngBounds(locations.map(function (l) { return l.position; }));
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [45, 45], maxZoom: 15 });
+        }
+      }
+    });
+  }
+
+  const quickNearest = document.getElementById("quickNearestBtn");
+  if (quickNearest) {
+    quickNearest.addEventListener("click", function () {
+      const toggle = document.getElementById("nearestToggle");
+      const findBtn = document.getElementById("findNearestButton");
+      const sec = document.getElementById("nearestSection");
+      if (toggle && sec && !sec.classList.contains("is-open")) {
+        toggle.click();
+      }
+      if (findBtn) {
+        findBtn.click();
+      }
+    });
+  }
+})();
 
 // 🔥 Tampilkan pin merah Laporan Warga yang ditugaskan ke Supir ini
 if (window.SM_ROLE === "supir" && Array.isArray(window.SUPIR_LAPORAN)) {
