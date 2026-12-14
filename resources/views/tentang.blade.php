@@ -36,8 +36,8 @@
                 </p>
                 <h3 style="margin-top: 30px; margin-bottom: 15px;">👨‍💻 Tim Pengembang</h3>
                 <ul style="list-style-type: none; padding: 0; line-height: 2; color: var(--muted);">
-                    <li>Mahasiswa Semester 5 - PWA Project</li>
-                    <li>Universitas / Politeknik di Palembang</li>
+                    <li>Mahasiswa Sistem Informasi</li>
+                    <li>UIN Raden Fatah Palembang</li>
                 </ul>
             </div>
         </div>
