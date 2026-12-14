@@ -14,8 +14,9 @@ class PageController extends Controller
     {
         return Tps::all()->map(function ($item) {
             return [
+                'id' => $item->id,
                 'name' => $item->nama,
-                'type' => $item->tipe,
+                'type' => strtolower((string) $item->tipe),
                 'description' => $item->alamat,
                 'position' => [(float)$item->latitude, (float)$item->longitude]
             ];
@@ -32,16 +33,44 @@ class PageController extends Controller
     {
         $tps = $this->getTpsData();
 
-        // 🔥 TAMBAHAN: Cari tahu apakah supir ini sedang mengerjakan tugas
+        // 🔥 TAMBAHAN: Cari tahu apakah supir ini sedang mengerjakan tugas + daftar TPS rutin & laporan warga miliknya
         $penugasan_aktif = null;
+        $supirTpsIds = [];
+        $supirLaporan = [];
         if (Auth::check() && Auth::user()->role === 'supir') {
-            $penugasan_aktif = Penugasan::where('supir_id', Auth::id())
+            $user = Auth::user();
+            $penugasan_aktif = Penugasan::where('supir_id', $user->id)
                                 ->where('status_tugas', 'diproses')
                                 ->first();
+
+            if ($user->zona_tugas) {
+                $supirTpsIds = Tps::whereRaw('LOWER(kecamatan) LIKE ?', ['%' . mb_strtolower($user->zona_tugas) . '%'])
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all();
+            }
+
+            $supirLaporan = Penugasan::with('laporan')
+                ->where('supir_id', $user->id)
+                ->whereIn('status_tugas', ['pending', 'diproses'])
+                ->get()
+                ->filter(fn ($p) => $p->laporan && $p->laporan->latitude && $p->laporan->longitude)
+                ->map(fn ($p) => [
+                    'id' => $p->laporan->id,
+                    'penugasan_id' => $p->id,
+                    'name' => 'Laporan: ' . ($p->laporan->jenis_laporan ?? 'Sampah Warga'),
+                    'type' => 'laporan',
+                    'isLaporan' => true,
+                    'description' => $p->laporan->alamat ?? 'Lokasi laporan warga',
+                    'position' => [(float) $p->laporan->latitude, (float) $p->laporan->longitude],
+                ])
+                ->values()
+                ->all();
         }
 
-        // Kirim $penugasan_aktif ke view peta
-        return view('peta', compact('tps', 'penugasan_aktif'));
+        // Kirim data ke view peta
+        return view('peta', compact('tps', 'penugasan_aktif', 'supirTpsIds', 'supirLaporan'));
     }
 
     public function edukasi()

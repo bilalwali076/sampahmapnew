@@ -292,8 +292,12 @@
                     </svg> Tugas Rutin</a>
                 <a class="sidebar-link {{ request()->routeIs('supir.tugas_laporan') ? 'is-active' : '' }}"
                     href="{{ route('supir.tugas_laporan') }}"><svg class="i">
-                        <use href="#i-map" />
+                        <use href="#i-list" />
                     </svg> Tugas Warga</a>
+                <a class="sidebar-link {{ request()->routeIs('peta') ? 'is-active' : '' }}"
+                    href="{{ route('peta') }}"><svg class="i">
+                        <use href="#i-map" />
+                    </svg> Peta</a>
                 <a class="sidebar-link" href="#"><svg class="i">
                         <use href="#i-book" />
                     </svg> Riwayat Tugas</a>
@@ -460,8 +464,12 @@
             </svg><small>Rutin</small></a>
         <a class="nav-item {{ request()->routeIs('supir.tugas_laporan') ? 'is-active' : '' }}"
             href="{{ route('supir.tugas_laporan') }}"><svg class="i">
-                <use href="#i-map" />
+                <use href="#i-list" />
             </svg><small>Warga</small></a>
+        <a class="nav-item {{ request()->routeIs('peta') ? 'is-active' : '' }}"
+            href="{{ route('peta') }}"><svg class="i">
+                <use href="#i-map" />
+            </svg><small>Peta</small></a>
         <a class="nav-item {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}"
             href="{{ route('profile.edit') }}"><svg class="i">
                 <use href="#i-user" />

@@ -40,9 +40,19 @@ function categoryOf(location) {
   return CATEGORY[location.type] ? location.type : "tps";
 }
 
+function canSupirNavigate(location) {
+  if (window.SM_ROLE !== "supir") return true;
+  if (location && location.isLaporan) return true;
+  const allowedIds = Array.isArray(window.SUPIR_TPS_IDS) ? window.SUPIR_TPS_IDS : [];
+  return allowedIds.includes(Number(location && location.id));
+}
+
 function createPopupContent(location) {
+  const isLap = Boolean(location && location.isLaporan);
   const key = categoryOf(location);
-  const cat = CATEGORY[key];
+  const cat = isLap
+    ? { full: "Tugas Laporan Warga", color: "#DC2626" }
+    : CATEGORY[key];
 
   const wrapper = el("div", "pop");
 
@@ -56,22 +66,30 @@ function createPopupContent(location) {
 
   const actions = el("div", "pop-actions");
 
-  const routeButton = el("button", "btn btn-primary btn-sm route-action-button");
-  routeButton.type = "button";
-  routeButton.append(SM.icon("locate"), document.createTextNode("Pilih rute"));
-  routeButton.addEventListener("click", function () {
-    map.closePopup();
-    prepareRoute(location);
-  });
+  if (canSupirNavigate(location)) {
+    const routeButton = el("button", "btn btn-primary btn-sm route-action-button");
+    routeButton.type = "button";
+    routeButton.append(SM.icon("locate"), document.createTextNode("Pilih rute"));
+    routeButton.addEventListener("click", function () {
+      map.closePopup();
+      prepareRoute(location);
+    });
 
-  const googleButton = el("button", "btn btn-ghost btn-sm route-secondary-button");
-  googleButton.type = "button";
-  googleButton.append(SM.icon("arrowUp", "arrow-up"), document.createTextNode("Buka Google Maps"));
-  googleButton.addEventListener("click", function () {
-    openGoogleMaps(location);
-  });
+    const googleButton = el("button", "btn btn-ghost btn-sm route-secondary-button");
+    googleButton.type = "button";
+    googleButton.append(SM.icon("arrowUp", "arrow-up"), document.createTextNode("Buka Google Maps"));
+    googleButton.addEventListener("click", function () {
+      openGoogleMaps(location);
+    });
 
-  actions.append(routeButton, googleButton);
+    actions.append(routeButton, googleButton);
+  } else {
+    const info = el("small", "", "Hanya lihat (di luar zona tugas rutin Anda)");
+    info.style.color = "var(--muted)";
+    info.style.fontWeight = "600";
+    actions.append(info);
+  }
+
   wrapper.appendChild(actions);
 
   return wrapper;
@@ -126,6 +144,24 @@ function renderAllLocations(list) {
 
 let currentTpsSig = tpsSignature(locations);
 renderAllLocations(locations.slice());
+
+// 🔥 Tampilkan pin merah Laporan Warga yang ditugaskan ke Supir ini
+if (window.SM_ROLE === "supir" && Array.isArray(window.SUPIR_LAPORAN)) {
+  const supirLaporanLayer = L.layerGroup().addTo(map);
+  window.SUPIR_LAPORAN.forEach(function (lap) {
+    if (!lap || !Array.isArray(lap.position) || lap.position.length !== 2) return;
+    const lapIcon = L.divIcon({
+      html: '<div style="background:#DC2626;color:#fff;width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,0.4);">!</div>',
+      className: "bg-transparent",
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+    });
+    const marker = L.marker(lap.position, { icon: lapIcon, zIndexOffset: 900 }).addTo(supirLaporanLayer);
+    marker.bindTooltip(lap.name, { direction: "top", offset: [0, -14] });
+    marker.bindPopup(createPopupContent(lap), POPUP_OPTIONS);
+    marker.on("click", function () { selectedLocation = lap; });
+  });
+}
 
 function updateChipCounts() {
   const counts = {};
