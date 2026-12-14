@@ -176,6 +176,19 @@ textarea:focus {
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
+/* Keep map nearest-TPS button icon clearly visible (emerald pill, not white-on-white) */
+.map-btn.map-nearest-btn,
+.map-btn.map-nearest-btn.glass {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: #059669 !important;
+}
+
+.map-btn.map-nearest-btn svg {
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+}
+
 /* Compact Containers on Mobile */
 @media (max-width: 768px) {
   .page-wrap {

@@ -5,23 +5,7 @@
 @section('content')
 <section class="container map-page" aria-labelledby="mapTitle">
     <div class="map-page-head">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; flex-wrap: wrap;">
-            <h1 id="mapTitle" style="margin: 0;">Peta pengelolaan sampah</h1>
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <select id="filterKecamatan" aria-label="Filter kecamatan TPS"
-                    style="padding: 7px 10px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; min-width: 155px;">
-                    <option value="">Semua Kecamatan</option>
-                    @foreach(($kecamatanList ?? []) as $kec)
-                    <option value="{{ $kec }}">{{ $kec }}</option>
-                    @endforeach
-                </select>
-                <button type="button" id="quickNearestBtn" class="btn btn-primary btn-sm"
-                    style="padding: 7px 12px; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
-                    <svg class="i" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#i-locate" /></svg>
-                    TPS Terdekat
-                </button>
-            </div>
-        </div>
+        <h1 id="mapTitle">Peta pengelolaan sampah</h1>
         <div class="chips" id="layerChips" role="group" aria-label="Filter penanda peta">
             <button type="button" class="chip" data-layer="tps" aria-pressed="true" style="--c:#166534"><span
                     class="dot"></span>TPS<span class="count" data-count>0</span></button>
