@@ -1,45 +1,47 @@
 @extends('layouts.app')
 
 @section('content')
-<main class="container page-wrap" style="padding-bottom: 100px;">
+<main class="container page-wrap" style="padding: 14px 14px 100px; max-width: 780px; margin: 0 auto;">
 
     {{-- 🔥 LOGIKA PENENTU TAB (DIPINDAH KE PALING ATAS) 🔥 --}}
     @php
     $isLaporanWarga = request()->routeIs('supir.tugas_laporan') || request()->routeIs('supir.dashboard');
     @endphp
 
-    <h1 class="page-head" style="margin-bottom: 20px;">Daftar Tugas Saya</h1>
-
     {{-- 🔥 BANNER INFORMASI PROGRES SUPIR (HANYA MUNCUL DI TAB RUTIN) 🔥 --}}
     @if(!$isLaporanWarga)
-    <div
-        style="background: #e0f2fe; border-left: 4px solid #0284c7; padding: 15px; border-radius: 8px; margin-bottom: 20px; color: #0369a1;">
-        <h3 style="margin: 0 0 5px 0; font-size: 1rem; font-weight: bold;">Halo, {{ Auth::user()->name }}! 👋</h3>
-        <p style="margin: 0; font-size: 0.85rem;">
-            Zona Tugas: <strong>{{ Auth::user()->zona_tugas ?? 'Belum diset' }}</strong> <br>
-            Progres Hari Ini: <strong>{{ count($sudahSelesaiHariIni) }} dari {{ $tpsRutin->count() }}</strong> TPS telah
-            diselesaikan.
-        </p>
+    <div style="background: linear-gradient(135deg, #064E3B 0%, #059669 100%); color: #fff; padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 6px 16px rgba(5,150,105,0.2);">
+        <div style="min-width: 0;">
+            <div style="font-size: 0.7rem; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Zona: {{ Auth::user()->zona_tugas ?? 'Belum diset' }}</div>
+            <h1 style="margin: 2px 0 0; font-size: 1.05rem; font-weight: 800; color: #fff;">Halo, {{ Auth::user()->name }}</h1>
+        </div>
+        <div style="text-align: right; flex-shrink: 0; background: rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 10px;">
+            <div style="font-size: 1rem; font-weight: 800; line-height: 1.1;">{{ count($sudahSelesaiHariIni) }}/{{ $tpsRutin->count() }}</div>
+            <div style="font-size: 0.65rem; opacity: 0.9;">Selesai</div>
+        </div>
+    </div>
+    @else
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h1 class="page-head" style="margin: 0;">Daftar Tugas Saya</h1>
+        <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600;">{{ $tugas->count() }} aktif</span>
     </div>
     @endif
     {{-- 🔥 AKHIR BANNER 🔥 --}}
 
     @if(session('success'))
     <div
-        style="background: var(--em-soft); color: var(--em-ink); padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+        style="background: var(--em-soft); color: var(--em-ink); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.84rem; font-weight: 600;">
         {{ session('success') }}
     </div>
     @endif
 
-    <!-- 🔥 TOMBOL TAB SIMPEL -->
-    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-        <a href="{{ route('supir.tugas_rutin') }}" class="btn {{ !$isLaporanWarga ? 'btn-primary' : 'btn-ghost' }}"
-            style="flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 0.9rem;">
-            📍 Tugas Rutin
+    <!-- 🔥 SEGMENTED PILL TABS -->
+    <div class="sm-seg">
+        <a href="{{ route('supir.tugas_rutin') }}" class="{{ !$isLaporanWarga ? 'is-active' : '' }}">
+            Tugas Rutin
         </a>
-        <a href="{{ route('supir.tugas_laporan') }}" class="btn {{ $isLaporanWarga ? 'btn-primary' : 'btn-ghost' }}"
-            style="flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 0.9rem;">
-            📋 Laporan Warga
+        <a href="{{ route('supir.tugas_laporan') }}" class="{{ $isLaporanWarga ? 'is-active' : '' }}">
+            Laporan Warga
         </a>
     </div>
 

@@ -28,8 +28,9 @@
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Raleway:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
@@ -39,6 +40,7 @@
     <link rel="stylesheet" href="{{ asset('css/edukasi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tentang.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lapor.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/premium-ui.css') }}">
 
     <style>
     /* 🔥 CSS SIDEBAR & LAYOUT MODERN */
@@ -396,7 +398,10 @@
                             <path d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <span style="font-weight: bold; color: var(--text); font-size: 1rem;">SampahMap Panel</span>
+                    <a href="{{ route('beranda') }}" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text);">
+                        <img src="/icons/favicon-32x32.png" alt="SampahMap" style="width: 24px; height: 24px; border-radius: 6px;">
+                        <span style="font-weight: 800; font-size: 1rem; letter-spacing: -0.02em;">SampahMap</span>
+                    </a>
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 10px;">

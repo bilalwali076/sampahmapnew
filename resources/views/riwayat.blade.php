@@ -1,8 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<main class="container page-wrap" style="padding-bottom: 100px;">
-    <h1 class="page-head" style="margin-bottom: 20px;">Riwayat Laporan Saya</h1>
+<main class="container page-wrap" style="padding: 16px 14px 100px; max-width: 780px; margin: 0 auto;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <h1 class="page-head" style="margin: 0;">Riwayat Laporan Saya</h1>
+        <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600;">{{ $riwayat->count() }} laporan</span>
+    </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
         @forelse($riwayat as $l)
