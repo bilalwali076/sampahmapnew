@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
@@ -22,11 +23,19 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
+    Route::get('forgot-password', [PasswordOtpController::class, 'showRequestForm'])
         ->name('password.request');
 
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+    Route::post('forgot-password', [PasswordOtpController::class, 'sendCode'])
+        ->middleware('throttle:5,1')
         ->name('password.email');
+
+    Route::get('forgot-password/verify', [PasswordOtpController::class, 'showVerifyForm'])
+        ->name('password.otp.verify.form');
+
+    Route::post('forgot-password/verify', [PasswordOtpController::class, 'verifyCode'])
+        ->middleware('throttle:10,1')
+        ->name('password.otp.verify');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
@@ -53,6 +62,15 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::get('forgot-password/pilihan', [PasswordOtpController::class, 'showChoiceForm'])
+        ->name('password.otp.choice');
+
+    Route::post('forgot-password/pilihan', [PasswordOtpController::class, 'resetPassword'])
+        ->name('password.otp.reset');
+
+    Route::post('forgot-password/lanjut', [PasswordOtpController::class, 'keepPassword'])
+        ->name('password.otp.keep');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
