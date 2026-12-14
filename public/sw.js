@@ -1,4 +1,4 @@
-const CACHE_NAME = "sampahmap-static-v1";
+const CACHE_NAME = "sampahmap-static-v2";
 const PRECACHE_ASSETS = [
   "/offline.html",
   "/manifest.json",
