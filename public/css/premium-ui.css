@@ -199,4 +199,20 @@ textarea:focus {
   .rcard-media {
     max-height: 160px !important;
   }
+
+  /* Pastikan kotak pencarian TPS di peta tampil jelas tepat di bawah chip kategori */
+  .page-peta .map-search {
+    position: absolute !important;
+    top: 58px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    z-index: 650 !important;
+    border-radius: 12px !important;
+  }
+
+  .page-peta .map-search input {
+    background: transparent !important;
+    border: none !important;
+  }
 }
