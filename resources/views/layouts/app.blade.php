@@ -284,6 +284,10 @@
                     href="{{ route('dlh.tps.index') }}"><svg class="i">
                         <use href="#i-plus" />
                     </svg> Tambah TPS</a>
+                <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
+                    href="{{ route('tentang') }}"><svg class="i">
+                        <use href="#i-info" />
+                    </svg> Tentang Aplikasi</a>
 
                 @elseif(auth()->check() && auth()->user()->role === 'supir')
                 <a class="sidebar-link {{ request()->routeIs('supir.tugas_rutin') ? 'is-active' : '' }}"
@@ -301,6 +305,10 @@
                 <a class="sidebar-link" href="#"><svg class="i">
                         <use href="#i-book" />
                     </svg> Riwayat Tugas</a>
+                <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
+                    href="{{ route('tentang') }}"><svg class="i">
+                        <use href="#i-info" />
+                    </svg> Tentang Aplikasi</a>
 
                 @elseif(auth()->check() && auth()->user()->role === 'masyarakat')
                 <a class="sidebar-link {{ request()->routeIs('beranda') ? 'is-active' : '' }}"
@@ -326,7 +334,7 @@
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
-                    </svg> Tentang</a>
+                    </svg> Tentang Aplikasi</a>
                 @else
                 <a class="sidebar-link {{ request()->routeIs('beranda') ? 'is-active' : '' }}"
                     href="{{ route('beranda') }}"><svg class="i">
@@ -343,7 +351,7 @@
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
-                    </svg> Tentang</a>
+                    </svg> Tentang Aplikasi</a>
                 @endif
             </nav>
 
