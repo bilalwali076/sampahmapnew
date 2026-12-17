@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LaporanSampah;
-use App\Models\Tps; // 🔥 Tambahkan ini
+use App\Models\Tps;
 use App\Services\SupabaseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,11 +16,10 @@ class LaporanController extends Controller
         if (!Auth::check()) {
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
-        
-        // 🔥 Ambil data TPS dari database
-        $tps = Tps::all(); 
-        
-        return view('lapor', compact('tps')); // 🔥 Kirim ke view
+
+        $tps = Tps::all();
+
+        return view('lapor', compact('tps'));
     }
 
     // 2. Simpan Laporan ke Database
@@ -36,14 +35,15 @@ class LaporanController extends Controller
             'deskripsi' => 'required|string',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
-            'tps_id' => 'nullable|exists:tps,id', // 🔥 Validasi opsional untuk tps_id
+            'tps_id' => 'nullable|exists:tps,id',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:4096'
         ]);
-                $fotoPath = null;
+
+        $fotoPath = null;
         if ($request->hasFile('foto')) {
             $fotoPath = SupabaseStorage::upload($request->file('foto'), 'laporan');
         }
-        
+
         LaporanSampah::create([
             'user_id'       => Auth::id(),
             'jenis_laporan' => $request->jenis_laporan,
@@ -51,23 +51,22 @@ class LaporanController extends Controller
             'alamat'        => $request->alamat,
             'latitude'      => $request->latitude,
             'longitude'     => $request->longitude,
-            'tps_id'        => $request->tps_id, 
-            'foto'          => $fotoPath, // 🔥 INI YANG PALING PENTING
+            'tps_id'        => $request->tps_id,
+            'foto'          => $fotoPath,
             'status'        => 'pending',
         ]);
-
-       
 
         return redirect()->route('riwayat')->with('success', 'Laporan berhasil dikirim!');
     }
 
-    // 3. FUNGSI RIWAYAT
+    // 3. Riwayat + eager load penugasan supir & armada untuk foto bukti
     public function riwayat()
     {
-        $riwayat = LaporanSampah::where('user_id', Auth::id())
+        $riwayat = LaporanSampah::with(['penugasan.supir', 'penugasan.armada'])
+                    ->where('user_id', Auth::id())
                     ->latest()
                     ->get();
-                    
+
         return view('riwayat', compact('riwayat'));
     }
 }

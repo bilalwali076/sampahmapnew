@@ -27,4 +27,9 @@ class LaporanSampah extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    public function penugasan()
+    {
+        return $this->hasOne(Penugasan::class, 'laporan_id')->latestOfMany();
+    }
 }
