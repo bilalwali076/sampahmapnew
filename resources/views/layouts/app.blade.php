@@ -145,6 +145,15 @@
         width: 20px;
         height: 20px;
     }
+    /* 🔥 Tombol menu tampil instan via CSS (tanpa flicker) */
+    #mobileMenuBtn { display: none; }
+    #openSidebarDesktop { display: none; }
+    .sidebar.hide ~ .main-content #openSidebarDesktop { display: flex; }
+    @media (max-width: 768px) {
+        #mobileMenuBtn { display: flex !important; }
+        #openSidebarDesktop { display: none !important; }
+        #closeSidebarDesktop { display: none !important; }
+    }
 
     /* Header Atas */
     .top-header {
@@ -224,7 +233,16 @@
             opacity: 1;
         }
     }
-    </style>
+    
+    /* anti-flicker tombol menu */
+    #mobileMenuBtn { display: none; }
+    #openSidebarDesktop { display: none; }
+    @media (max-width: 768px) {
+        #mobileMenuBtn { display: flex !important; }
+        #openSidebarDesktop { display: none !important; }
+        #closeSidebarDesktop { display: none !important; }
+    }
+</style>
     @stack('css')
 
 
@@ -445,13 +463,13 @@ html.sm-splash-seen #smSplash{display:none!important}
             <!-- 🔥 HEADER ATAS -->
             <header class="top-header">
                 <div style="display: flex; align-items: center; gap: 15px;">
-                    <button class="toggle-btn" id="openSidebarDesktop" style="display: none;">
+                    <button class="toggle-btn" id="openSidebarDesktop">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
                     <button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"
-                        style="display: none;" id="mobileMenuBtn">
+                        id="mobileMenuBtn">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
