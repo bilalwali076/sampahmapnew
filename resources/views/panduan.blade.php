@@ -29,7 +29,7 @@ h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.1}
 .atas a,.atas button{color:var(--tinta);background:none;border:0;font:600 14px Figtree,sans-serif;text-decoration:none;cursor:pointer}
 .atas .peran{font:600 12px Figtree,sans-serif;padding:3px 10px;border-radius:99px;background:var(--hijau);color:#fff}
 .buku{width:100%;max-width:640px;background:var(--kertas);border-left:14px solid var(--hijau);border-radius:4px 18px 18px 4px;box-shadow:6px 6px 0 rgba(7,94,69,.25);overflow:hidden}
-.hal{display:none;padding:32px 26px;min-height:520px}
+.hal{display:none;padding:32px 26px;height:520px;min-height:520px;max-height:520px;overflow-y:auto}
 .hal.aktif{display:block}
 h2{font-size:30px;margin-bottom:18px;color:var(--daun)}
 h3{font-size:19px;margin:22px 0 8px}
@@ -58,7 +58,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--kuning);outline-off
   body{background:#fff;color:#000;padding:0;display:block}
   .atas,.rute,.nav{display:none}
   .buku{max-width:none;width:100%;box-shadow:none;border:0;border-radius:0}
-  .hal,.sampul.aktif{display:block!important;min-height:0;break-after:page;page-break-after:always}
+  .hal,.sampul.aktif{display:block!important;min-height:0;height:auto!important;max-height:none!important;overflow:visible!important;break-after:page;page-break-after:always}
   .hal:last-child{break-after:auto;page-break-after:auto}
   .sampul{min-height:100vh;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
