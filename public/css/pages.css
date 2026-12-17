@@ -110,6 +110,20 @@
     padding: 0 12px;
     pointer-events: none;
   }
+    /* 🔥 FIX: saat pencarian terbuka, sembunyikan chip & tombol,
+     lalu tampilkan kotak pencarian di posisi atas (menggantikan area chip) */
+  .page-peta .map-page-head.search-open #layerChips,
+  .page-peta .map-page-head.search-open #toggleMapSearch {
+    display: none;
+  }
+  .page-peta .map-page-head.search-open #mapSearchBox {
+    position: fixed !important;
+    top: calc(12px + env(safe-area-inset-top) + 58px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    z-index: 650;
+  }
    .page-peta #layerChips {
     pointer-events: auto;
     margin: 0;

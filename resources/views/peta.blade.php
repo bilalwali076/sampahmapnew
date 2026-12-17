@@ -21,18 +21,22 @@
         <div style="width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
             <button type="button" id="toggleMapSearch" class="glass" aria-expanded="false"
                 style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: var(--text); cursor: pointer;">
-                <svg class="i" style="width: 14px; height: 14px; color: #059669;" aria-hidden="true"><use href="#i-search" /></svg>
+                <svg class="i" style="width: 14px; height: 14px; color: #059669;" aria-hidden="true">
+                    <use href="#i-search" />
+                </svg>
                 <span>Cari TPS</span>
             </button>
 
-            <div class="map-search glass" id="mapSearchBox" style="display: none; position: relative; top: auto; left: auto; right: auto; width: 100%; z-index: 650;">
+            <div class="map-search glass" id="mapSearchBox"
+                style="display: none; position: relative; top: auto; left: auto; right: auto; width: 100%; z-index: 650;">
                 <svg class="i" aria-hidden="true">
                     <use href="#i-search" />
                 </svg>
                 <input type="text" id="searchLocation" placeholder="Cari TPS, pasar, atau nama jalan..."
                     autocomplete="off" aria-label="Cari lokasi TPS atau nama jalan">
                 <button type="button" id="searchButton" class="btn btn-primary btn-sm">Cari</button>
-                <button type="button" id="closeMapSearch" class="btn btn-ghost btn-sm" aria-label="Tutup pencarian" style="padding: 6px 9px;">✕</button>
+                <button type="button" id="closeMapSearch" class="btn btn-ghost btn-sm" aria-label="Tutup pencarian"
+                    style="padding: 6px 9px;">✕</button>
                 <div id="searchResults" class="search-results" aria-live="polite"></div>
             </div>
         </div>
@@ -99,12 +103,12 @@
 const tpsLocations = @json($tps);
 window.API_AKHIRI = "{{ route('api.akhiri') }}";
 
-window.SM_ROLE = @json(auth()->user()?->role);
+window.SM_ROLE = @json(auth() - > user() ? - > role);
 window.API_MONITORING = "{{ route('api.monitoring') }}";
 window.SUPIR_TPS_IDS = @json($supirTpsIds ?? []);
 window.SUPIR_LAPORAN = @json($supirLaporan ?? []);
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function() {
     const toggleBtn = document.getElementById("toggleMapSearch");
     const closeBtn = document.getElementById("closeMapSearch");
     const box = document.getElementById("mapSearchBox");
@@ -114,14 +118,16 @@ document.addEventListener("DOMContentLoaded", function () {
     function setSearchOpen(open) {
         box.style.display = open ? "flex" : "none";
         toggleBtn.setAttribute("aria-expanded", String(open));
+        const head = box.closest(".map-page-head");
+        if (head) head.classList.toggle("search-open", open);
         if (open && input) input.focus();
     }
 
-    toggleBtn.addEventListener("click", function () {
+    toggleBtn.addEventListener("click", function() {
         setSearchOpen(box.style.display === "none");
     });
     if (closeBtn) {
-        closeBtn.addEventListener("click", function () {
+        closeBtn.addEventListener("click", function() {
             setSearchOpen(false);
         });
     }
