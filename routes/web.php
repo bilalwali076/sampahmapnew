@@ -34,7 +34,10 @@ Route::get('/api/live-peta', function () {
         'position' => [(float) $item->latitude, (float) $item->longitude],
     ])->values();
 
-    $armada = LokasiArmada::with(['armada', 'supir'])
+    $isDlh = Auth::check() && Auth::user()->role === 'dlh';
+
+$armada = $isDlh
+    ? LokasiArmada::with(['armada', 'supir'])
         ->whereHas('supir', fn ($q) => $q->where('is_online', true))
         ->orderByDesc('updated_at')
         ->orderByDesc('id')
@@ -48,7 +51,8 @@ Route::get('/api/live-peta', function () {
             'supir' => $l->supir?->name ?? '-',
             'latitude' => (float) $l->latitude,
             'longitude' => (float) $l->longitude,
-        ]);
+        ])
+    : collect();
 
     return response()->json([
         'success' => true,
