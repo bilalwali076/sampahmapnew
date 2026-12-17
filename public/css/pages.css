@@ -305,3 +305,14 @@
   outline: 0 !important;
   box-shadow: none !important;
 }
+
+/* FIX: overlap 1px antar tile Leaflet agar tidak ada celah grid */
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  width: 257px !important;
+  height: 257px !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
