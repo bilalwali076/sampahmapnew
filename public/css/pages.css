@@ -177,8 +177,7 @@
   .page-peta:has(.nearest-section.sheet-open) .map-controls,
   .page-peta:has(.route-panel.show) .map-controls,
  /* .page-peta:has(.search-results.show) .map-page-head { visibility: hidden; } */
-
-  .page-peta:has(.search-results.show) .map-page-head { visibility: hidden; }
+  /* disabled */
   .page-peta .search-results {
     max-height: calc(100vh - 12px - env(safe-area-inset-top) - 64px - 100px - env(safe-area-inset-bottom));
     max-height: calc(100dvh - 12px - env(safe-area-inset-top) - 64px - 100px - env(safe-area-inset-bottom));
