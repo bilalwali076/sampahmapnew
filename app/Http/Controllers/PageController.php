@@ -36,7 +36,7 @@ class PageController extends Controller
 
     private function getBeritaSampah(): array
     {
-        $cacheKey = 'beranda_berita_sampah_v3';
+        $cacheKey = 'beranda_berita_sampah_v4';
 
         try {
             $cached = Cache::get($cacheKey);
@@ -44,7 +44,7 @@ class PageController extends Controller
                 return array_slice($cached, 0, 3);
             }
 
-            $lock = Cache::lock($cacheKey . '_lock', 20);
+            $lock = Cache::lock($cacheKey . '_lock', 25);
             if ($lock->get()) {
                 try {
                     $items = $this->fetchBeritaSampahRss();
@@ -61,7 +61,6 @@ class PageController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            // Abaikan error cache/lock, pakai fallback
         }
 
         return $this->fallbackBeritaSampah();
@@ -111,7 +110,6 @@ class PageController extends Controller
                     }
                 }
 
-                // Rapikan kalau judul berbentuk slug
                 if (strpos($title, ' ') === false && strpos($title, '-') !== false) {
                     $title = ucwords(str_replace('-', ' ', $title));
                 }
@@ -138,7 +136,7 @@ class PageController extends Controller
                     'sumber' => $source,
                     'link' => $link ?: 'https://news.google.com/search?q=' . urlencode('sampah palembang'),
                     'tanggal' => $tanggal,
-                    'gambar' => $this->extractImageFromRssItem($item),
+                    'gambar' => '',
                 ];
 
                 if (count($items) >= 3) {
@@ -156,33 +154,6 @@ class PageController extends Controller
         }
     }
 
-    private function extractImageFromRssItem($item): string
-    {
-        try {
-            if (isset($item->enclosure) && (string) $item->enclosure['url'] !== '') {
-                $u = trim((string) $item->enclosure['url']);
-                if (preg_match('/^https?:\/\//i', $u)) return $u;
-            }
-
-            $media = $item->children('http://search.yahoo.com/mrss/');
-            if ($media && isset($media->content)) {
-                foreach ($media->content as $mc) {
-                    $u = trim((string) $mc['url']);
-                    if ($u !== '' && preg_match('/^https?:\/\//i', $u)) return $u;
-                }
-            }
-
-            $desc = (string) $item->description;
-            if ($desc !== '' && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $desc, $m)) {
-                $u = trim($m[1]);
-                if (preg_match('/^https?:\/\//i', $u)) return $u;
-            }
-        } catch (\Throwable $e) {
-        }
-
-        return '';
-    }
-
     private function enrichBeritaWithArticleData(array $items): array
     {
         $fallbackImages = [
@@ -198,16 +169,25 @@ class PageController extends Controller
         ];
 
         $startTime = microtime(true);
-        $urls = [];
+        $resolvedUrls = [];
+        $preParsed = [];
+
+        // Step 0: decode token Google News langsung bila memungkinkan
         foreach ($items as $i => $it) {
-            $urls[$i] = $it['link'];
+            $decoded = $this->decodeGoogleNewsTokenUrl($it['link']);
+            if ($decoded) {
+                $resolvedUrls[$i] = $decoded;
+            } else {
+                $resolvedUrls[$i] = $it['link'];
+            }
         }
 
+        // Step 1: fetch halaman
         $firstResponses = [];
         try {
-            $firstResponses = Http::pool(function (Pool $pool) use ($urls, $headers) {
+            $firstResponses = Http::pool(function (Pool $pool) use ($resolvedUrls, $headers) {
                 $reqs = [];
-                foreach ($urls as $i => $u) {
+                foreach ($resolvedUrls as $i => $u) {
                     $reqs['r' . $i] = $pool->as('r' . $i)
                         ->connectTimeout(2)
                         ->timeout(3)
@@ -230,7 +210,7 @@ class PageController extends Controller
             if (!$resp->successful()) continue;
 
             $html = $resp->body();
-            $effective = (string) ($resp->effectiveUri() ?: $it['link']);
+            $effective = (string) ($resp->effectiveUri() ?: $resolvedUrls[$i]);
             $host = parse_url($effective, PHP_URL_HOST) ?: '';
 
             if (stripos($host, 'news.google.com') !== false) {
@@ -241,14 +221,14 @@ class PageController extends Controller
                 }
             }
 
-            $og = $this->extractOgData($html, $effective);
+            $og = $this->extractArticleData($html, $effective);
             if (!empty($og['title']) || !empty($og['image'])) {
                 $parsed[$i] = $og;
             }
         }
 
-        // Batasi fetch tahap 2 agar tidak mepet timeout Vercel
-        if (!empty($needSecond) && (microtime(true) - $startTime) < 3.5) {
+        // Step 2: fetch halaman penerbit asli
+        if (!empty($needSecond) && (microtime(true) - $startTime) < 5.5) {
             try {
                 $secondResponses = Http::pool(function (Pool $pool) use ($needSecond, $headers) {
                     $reqs = [];
@@ -271,7 +251,7 @@ class PageController extends Controller
 
                     $html = $resp->body();
                     $effective = (string) ($resp->effectiveUri() ?: $u);
-                    $og = $this->extractOgData($html, $effective);
+                    $og = $this->extractArticleData($html, $effective);
                     if (!empty($og['title']) || !empty($og['image'])) {
                         $parsed[$i] = $og;
                     }
@@ -302,6 +282,38 @@ class PageController extends Controller
         return $items;
     }
 
+    private function decodeGoogleNewsTokenUrl(string $url): ?string
+    {
+        try {
+            if (stripos($url, 'news.google.com') === false) return null;
+
+            $path = parse_url($url, PHP_URL_PATH) ?: '';
+            if (strpos($path, '/articles/') === false) return null;
+
+            $token = substr($path, strpos($path, '/articles/') + strlen('/articles/'));
+            $token = preg_replace('/[^A-Za-z0-9_\-=]/', '', $token);
+
+            $padded = $token;
+            $mod = strlen($padded) % 4;
+            if ($mod) {
+                $padded .= str_repeat('=', 4 - $mod);
+            }
+
+            $raw = base64_decode(strtr($padded, '-_', '+/'), true);
+            if (!$raw) return null;
+
+            if (preg_match('/https?:\/\/[^\x00-\x20"\']+/i', $raw, $m)) {
+                $u = $m[0];
+                if (stripos($u, 'google.com') === false) {
+                    return $u;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return null;
+    }
+
     private function extractPublisherUrlFromGoogleNewsHtml(string $html): ?string
     {
         if (preg_match('/data-n-au="([^"]+)"/i', $html, $m)) {
@@ -314,6 +326,11 @@ class PageController extends Controller
 
         if (preg_match('/[?&]url=([^&"\']+)/i', $html, $m)) {
             $u = urldecode($m[1]);
+            if (preg_match('/^https?:\/\//i', $u) && stripos($u, 'google.com') === false) return $u;
+        }
+
+        if (preg_match('/http-equiv=["\']refresh["\'][^>]+content=["\'][^"\']*url=([^"\']+)["\']/i', $html, $m)) {
+            $u = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             if (preg_match('/^https?:\/\//i', $u) && stripos($u, 'google.com') === false) return $u;
         }
 
@@ -330,7 +347,7 @@ class PageController extends Controller
         return null;
     }
 
-    private function extractOgData(string $html, string $baseUrl): array
+    private function extractArticleData(string $html, string $baseUrl): array
     {
         $title = '';
         $image = '';
@@ -349,7 +366,9 @@ class PageController extends Controller
             '/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i',
             '/<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']/i',
             '/<meta[^>]+property=["\']og:image:secure_url["\'][^>]+content=["\']([^"\']+)["\']/i',
+            '/<meta[^>]+property=["\']og:image:url["\'][^>]+content=["\']([^"\']+)["\']/i',
             '/<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']/i',
+            '/<meta[^>]+name=["\']twitter:image:src["\'][^>]+content=["\']([^"\']+)["\']/i',
             '/<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']/i',
         ];
 
@@ -363,9 +382,64 @@ class PageController extends Controller
             }
         }
 
+        if ($image === '') {
+            $image = $this->extractBestImgFromHtml($html, $baseUrl);
+        }
+
         $title = $this->cleanArticleTitle($title, '');
 
         return ['title' => $title, 'image' => $image];
+    }
+
+    private function extractBestImgFromHtml(string $html, string $baseUrl): string
+    {
+        try {
+            // Batasi area artikel bila ada
+            $scope = $html;
+            if (preg_match('/<article[^>]*>(.*?)<\/article>/is', $html, $m)) {
+                $scope = $m[1];
+            } elseif (preg_match('/<main[^>]*>(.*?)<\/main>/is', $html, $m)) {
+                $scope = $m[1];
+            }
+
+            if (preg_match_all('/<img\b[^>]*>/i', $scope, $matches)) {
+                foreach ($matches[0] as $tag) {
+                    $src = '';
+                    foreach (['data-src', 'data-lazy-src', 'data-original', 'src'] as $attr) {
+                        if (preg_match('/' . $attr . '=["\']([^"\']+)["\']/i', $tag, $mm)) {
+                            $src = html_entity_decode(trim($mm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            if ($src !== '' && stripos($src, 'data:image') !== 0) {
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($src === '') continue;
+                    if (stripos($src, 'logo') !== false) continue;
+                    if (stripos($src, 'icon') !== false) continue;
+                    if (stripos($src, 'favicon') !== false) continue;
+                    if (stripos($src, 'avatar') !== false) continue;
+                    if (stripos($src, 'sprite') !== false) continue;
+                    if (preg_match('/\.svg(\?|$)/i', $src)) continue;
+
+                    // Cek width/height kecil di atribut
+                    if (preg_match('/width=["\']?(\d+)/i', $tag, $wm) && (int) $wm[1] > 0 && (int) $wm[1] < 120) {
+                        continue;
+                    }
+                    if (preg_match('/height=["\']?(\d+)/i', $tag, $hm) && (int) $hm[1] > 0 && (int) $hm[1] < 120) {
+                        continue;
+                    }
+
+                    $abs = $this->makeAbsoluteUrl($src, $baseUrl);
+                    if (preg_match('/^https?:\/\//i', $abs)) {
+                        return $abs;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return '';
     }
 
     private function makeAbsoluteUrl(string $url, string $base): string

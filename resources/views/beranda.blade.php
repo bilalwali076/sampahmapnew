@@ -7,6 +7,7 @@
         $slides = (isset($berita) && is_array($berita) && count($berita) > 0)
             ? array_slice($berita, 0, 3)
             : [];
+        $defaultImg = asset('images/news-psel.svg');
     @endphp
 
     <!-- Carousel Berita Terkini Persampahan Palembang -->
@@ -20,13 +21,29 @@
             <div class="sm-news-track" id="smNewsTrack">
                 @forelse($slides as $i => $b)
                 <a class="sm-news-slide" href="{{ $b['link'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
-                    <div class="sm-news-title">{{ $b['judul'] ?? 'Info persampahan Palembang' }}</div>
-                    <div class="sm-news-desc">{{ $b['ringkasan'] ?? 'Berita terbaru pengelolaan sampah Palembang' }}</div>
+                    <div class="sm-news-content">
+                        <div class="sm-news-text">
+                            <div class="sm-news-title">{{ $b['judul'] ?? 'Info persampahan Palembang' }}</div>
+                            <div class="sm-news-desc">{{ $b['ringkasan'] ?? 'Berita terbaru pengelolaan sampah Palembang' }}</div>
+                        </div>
+                        <div class="sm-news-thumb">
+                            <img src="{{ !empty($b['gambar']) ? $b['gambar'] : $defaultImg }}" alt="Gambar berita"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='{{ $defaultImg }}';">
+                        </div>
+                    </div>
                 </a>
                 @empty
                 <div class="sm-news-slide">
-                    <div class="sm-news-title">Info persampahan Kota Palembang</div>
-                    <div class="sm-news-desc">Belum ada berita terbaru saat ini.</div>
+                    <div class="sm-news-content">
+                        <div class="sm-news-text">
+                            <div class="sm-news-title">Info persampahan Kota Palembang</div>
+                            <div class="sm-news-desc">Belum ada berita terbaru saat ini.</div>
+                        </div>
+                        <div class="sm-news-thumb">
+                            <img src="{{ $defaultImg }}" alt="Info Palembang">
+                        </div>
+                    </div>
                 </div>
                 @endforelse
             </div>
@@ -190,10 +207,19 @@
     display:block;
     color:#fff;
     text-decoration:none;
-    padding-right:4px;
+    padding-right:2px;
+}
+.sm-news-content{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.sm-news-text{
+    flex:1;
+    min-width:0;
 }
 .sm-news-title{
-    font-size:.98rem;
+    font-size:.95rem;
     font-weight:800;
     line-height:1.3;
     color:#fff;
@@ -201,15 +227,31 @@
     -webkit-line-clamp:2;
     -webkit-box-orient:vertical;
     overflow:hidden;
-    min-height:2.55em;
+    min-height:2.5em;
 }
 .sm-news-desc{
-    font-size:.74rem;
+    font-size:.73rem;
     opacity:.88;
     margin-top:4px;
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
+}
+.sm-news-thumb{
+    flex:0 0 78px;
+    width:78px;
+    height:78px;
+    border-radius:12px;
+    overflow:hidden;
+    background:rgba(255,255,255,.14);
+    border:2px solid rgba(255,255,255,.28);
+    box-shadow:0 4px 12px rgba(0,0,0,.18);
+}
+.sm-news-thumb img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
 }
 .sm-news-bottom{
     display:flex;
