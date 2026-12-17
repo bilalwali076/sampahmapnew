@@ -21,6 +21,7 @@ Route::get('/', [PageController::class, 'index'])->name('beranda');
 Route::get('/peta', [PageController::class, 'peta'])->name('peta');
 Route::get('/edukasi', [PageController::class, 'edukasi'])->name('edukasi');
 Route::get('/tentang', [PageController::class, 'tentang'])->name('tentang');
+Route::get('/panduan', fn () => view('panduan'))->name('panduan');
 
 // API JSON Publik: Sinkronisasi realtime 3 detik untuk Peta & Beranda
 Route::get('/api/live-peta', function () {

@@ -285,7 +285,10 @@
                 <a class="sidebar-link {{ request()->routeIs('dlh.tps.index') ? 'is-active' : '' }}"
                     href="{{ route('dlh.tps.index') }}"><svg class="i">
                         <use href="#i-plus" />
-                    </svg> Tambah TPS</a>
+                    </svg> Tambah TPS</a>                <a class="sidebar-link {{ request()->routeIs('panduan') ? 'is-active' : '' }}"
+                    href="{{ route('panduan') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Buku Panduan</a>
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
@@ -306,7 +309,10 @@
                     </svg> Peta</a>
                 <a class="sidebar-link" href="#"><svg class="i">
                         <use href="#i-book" />
-                    </svg> Riwayat Tugas</a>
+                    </svg> Riwayat Tugas</a>                <a class="sidebar-link {{ request()->routeIs('panduan') ? 'is-active' : '' }}"
+                    href="{{ route('panduan') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Buku Panduan</a>
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
@@ -332,7 +338,10 @@
                 <a class="sidebar-link {{ request()->routeIs('riwayat') ? 'is-active' : '' }}"
                     href="{{ route('riwayat') }}"><svg class="i">
                         <use href="#i-list" />
-                    </svg> Riwayat Lapor</a>
+                    </svg> Riwayat Lapor</a>                <a class="sidebar-link {{ request()->routeIs('panduan') ? 'is-active' : '' }}"
+                    href="{{ route('panduan') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Buku Panduan</a>
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
@@ -349,7 +358,10 @@
                 <a class="sidebar-link {{ request()->routeIs('edukasi') ? 'is-active' : '' }}"
                     href="{{ route('edukasi') }}"><svg class="i">
                         <use href="#i-book" />
-                    </svg> Edukasi</a>
+                    </svg> Edukasi</a>                <a class="sidebar-link {{ request()->routeIs('panduan') ? 'is-active' : '' }}"
+                    href="{{ route('panduan') }}"><svg class="i">
+                        <use href="#i-book" />
+                    </svg> Buku Panduan</a>
                 <a class="sidebar-link {{ request()->routeIs('tentang') ? 'is-active' : '' }}"
                     href="{{ route('tentang') }}"><svg class="i">
                         <use href="#i-info" />
