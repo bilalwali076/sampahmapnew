@@ -3,33 +3,50 @@
 @section('content')
 <main class="container page-wrap" id="beranda" style="padding: 14px 14px 100px; max-width: 760px; margin: 0 auto;">
 
-    <!-- Slim Emerald Banner (Seragam dengan Dashboard, bersih sebelum & sesudah login) -->
-    <div style="background: linear-gradient(135deg, #064E3B 0%, #059669 100%); color: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 6px 18px rgba(5,150,105,0.22);">
-        <div style="min-width: 0;">
-            <div style="font-size: 0.7rem; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700;">
+    @php
+        $slides = (isset($berita) && is_array($berita) && count($berita) > 0)
+            ? array_slice($berita, 0, 3)
+            : [];
+    @endphp
+
+    <!-- Carousel Berita Terkini Persampahan Palembang -->
+    <div class="sm-news-card" id="smNewsCarousel" aria-label="Berita terkini persampahan Palembang">
+        <div class="sm-news-top">
+            <span class="sm-news-badge">📰 Info Terkini</span>
+            <span class="sm-news-loc">Palembang</span>
+        </div>
+
+        <div class="sm-news-viewport">
+            <div class="sm-news-track" id="smNewsTrack">
+                @forelse($slides as $i => $b)
+                <a class="sm-news-slide" href="{{ $b['link'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
+                    <div class="sm-news-title">{{ $b['judul'] ?? 'Info persampahan Palembang' }}</div>
+                    <div class="sm-news-desc">{{ $b['ringkasan'] ?? 'Berita terbaru pengelolaan sampah Palembang' }}</div>
+                </a>
+                @empty
+                <div class="sm-news-slide">
+                    <div class="sm-news-title">Info persampahan Kota Palembang</div>
+                    <div class="sm-news-desc">Belum ada berita terbaru saat ini.</div>
+                </div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="sm-news-bottom">
+            <div class="sm-news-dots" id="smNewsDots" role="tablist" aria-label="Pilih berita">
+                @foreach($slides as $i => $b)
+                <button type="button" class="sm-news-dot {{ $i === 0 ? 'is-active' : '' }}" data-slide="{{ $i }}" aria-label="Berita {{ $i + 1 }}"></button>
+                @endforeach
+            </div>
+
+            <div class="sm-news-user">
                 @auth
-                    {{ auth()->user()->role === 'dlh' ? 'Panel Admin DLH' : (auth()->user()->role === 'supir' ? 'Panel Supir Armada' : 'Warga Palembang') }}
+                    <h1 id="heroTitle" style="font-size:0.7rem;font-weight:700;margin:0;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">Halo, {{ auth()->user()->name }}</h1>
                 @else
-                    Kota Palembang
+                    <a id="heroTitle" href="{{ route('login') }}" style="font-size:0.7rem;font-weight:700;color:#fff;text-decoration:none;">Masuk →</a>
                 @endauth
             </div>
-            <h1 id="heroTitle" style="font-size: 1.15rem; font-weight: 800; margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff;">
-                @auth
-                    Halo, {{ auth()->user()->name }}
-                @else
-                    SampahMap Palembang
-                @endauth
-            </h1>
         </div>
-        @auth
-            <span style="background: rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; flex-shrink: 0;">
-                {{ auth()->user()->role }}
-            </span>
-        @else
-            <a href="{{ route('login') }}" style="background: rgba(255,255,255,0.22); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-decoration: none; flex-shrink: 0;">
-                Masuk
-            </a>
-        @endauth
     </div>
 
     <!-- Compact Search Bar -->
@@ -124,9 +141,208 @@
 </main>
 @endsection
 
+@push('css')
+<style>
+.sm-news-card{
+    position:relative;
+    background:linear-gradient(135deg,#064E3B 0%,#059669 100%);
+    color:#fff;
+    border-radius:16px;
+    padding:14px 16px 12px;
+    margin-bottom:12px;
+    box-shadow:0 6px 18px rgba(5,150,105,.22);
+    overflow:hidden;
+    touch-action:pan-y;
+    user-select:none;
+}
+.sm-news-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+}
+.sm-news-badge{
+    font-size:.64rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    background:rgba(255,255,255,.18);
+    padding:3px 9px;
+    border-radius:999px;
+}
+.sm-news-loc{
+    font-size:.68rem;
+    font-weight:600;
+    opacity:.85;
+}
+.sm-news-viewport{
+    overflow:hidden;
+    width:100%;
+}
+.sm-news-track{
+    display:flex;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1);
+    will-change:transform;
+}
+.sm-news-slide{
+    min-width:100%;
+    box-sizing:border-box;
+    display:block;
+    color:#fff;
+    text-decoration:none;
+    padding-right:4px;
+}
+.sm-news-title{
+    font-size:.98rem;
+    font-weight:800;
+    line-height:1.3;
+    color:#fff;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    min-height:2.55em;
+}
+.sm-news-desc{
+    font-size:.74rem;
+    opacity:.88;
+    margin-top:4px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+.sm-news-bottom{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:10px;
+    gap:8px;
+}
+.sm-news-dots{
+    display:flex;
+    align-items:center;
+    gap:6px;
+}
+.sm-news-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    border:0;
+    padding:0;
+    background:rgba(255,255,255,.4);
+    cursor:pointer;
+    transition:all .25s ease;
+}
+.sm-news-dot.is-active{
+    background:#fde68a;
+    width:18px;
+    border-radius:999px;
+}
+.sm-news-user{
+    font-size:.7rem;
+    font-weight:700;
+    opacity:.92;
+    min-width:0;
+    text-align:right;
+}
+</style>
+@endpush
+
 @push('js')
 <script>
 const tpsLocations = @json($tps);
 </script>
 <script src="{{ asset('js/home.js') }}"></script>
+<script>
+(function () {
+    const root = document.getElementById('smNewsCarousel');
+    if (!root) return;
+
+    const track = document.getElementById('smNewsTrack');
+    const slides = track ? Array.from(track.children) : [];
+    const dots = Array.from(root.querySelectorAll('.sm-news-dot'));
+    if (!track || slides.length <= 1) return;
+
+    let index = 0;
+    let timer = null;
+    let startX = 0, startY = 0;
+    let moved = false;
+    let dragging = false;
+
+    function go(i) {
+        index = (i + slides.length) % slides.length;
+        track.style.transform = 'translateX(-' + (index * 100) + '%)';
+        dots.forEach((d, k) => d.classList.toggle('is-active', k === index));
+    }
+
+    function start() {
+        stop();
+        timer = setInterval(() => go(index + 1), 5000);
+    }
+
+    function stop() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    dots.forEach((d, i) => {
+        d.addEventListener('click', () => {
+            go(i);
+            start();
+        });
+    });
+
+    const vp = track.parentElement;
+
+    vp.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        moved = false;
+        dragging = true;
+        stop();
+    }, { passive: true });
+
+    vp.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        if (Math.abs(t.clientX - startX) > 10) {
+            moved = true;
+        }
+    }, { passive: true });
+
+    vp.addEventListener('touchend', (e) => {
+        if (!dragging) return;
+        dragging = false;
+
+        const t = e.changedTouches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            go(index + (dx < 0 ? 1 : -1));
+        }
+
+        start();
+    }, { passive: true });
+
+    slides.forEach((slide) => {
+        slide.addEventListener('click', (e) => {
+            if (moved) {
+                e.preventDefault();
+                moved = false;
+            }
+        });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else start();
+    });
+
+    start();
+})();
+</script>
 @endpush
