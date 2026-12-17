@@ -68,6 +68,20 @@
             </p>
             @endif
 
+            @if(in_array($l->status, ['pending', 'diproses']))
+            <details style="margin-top: 10px;">
+                <summary class="btn btn-danger btn-sm" style="display:inline-flex; cursor:pointer; padding:7px 12px; font-size:0.76rem; border-radius:8px; list-style:none;">
+                    Batalkan Laporan
+                </summary>
+                <form action="{{ route('dlh.batal', $l->id) }}" method="POST" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                    @csrf
+                    <textarea name="alasan" rows="2" required minlength="3" placeholder="Wajib isi alasan pembatalan..."
+                        style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); font-size:0.8rem;"></textarea>
+                    <button type="submit" class="btn btn-danger btn-sm" style="padding:7px 12px; font-size:0.76rem; border-radius:8px; align-self:flex-start;">Konfirmasi Batalkan</button>
+                </form>
+            </details>
+            @endif
+
             @if($l->status == 'pending')
             <form action="{{ route('dlh.assign', $l->id) }}" method="POST"
                 style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
@@ -86,20 +100,6 @@
                 </select>
                 <button type="submit" class="btn btn-primary btn-sm" style="padding: 8px 14px; font-size: 0.78rem; border-radius: 8px; font-weight: 700;">Tugaskan</button>
             </form>
-            @endif
-
-            @if(in_array($l->status, ['pending', 'diproses']))
-            <details style="margin-top: 10px;">
-                <summary class="btn btn-danger btn-sm" style="display:inline-flex; cursor:pointer; padding:7px 12px; font-size:0.76rem; border-radius:8px; list-style:none;">
-                    Batalkan Laporan
-                </summary>
-                <form action="{{ route('dlh.batal', $l->id) }}" method="POST" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
-                    @csrf
-                    <textarea name="alasan" rows="2" required minlength="3" placeholder="Wajib isi alasan pembatalan..."
-                        style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); font-size:0.8rem;"></textarea>
-                    <button type="submit" class="btn btn-danger btn-sm" style="padding:7px 12px; font-size:0.76rem; border-radius:8px;">Konfirmasi Batalkan</button>
-                </form>
-            </details>
             @endif
         </article>
         @empty
