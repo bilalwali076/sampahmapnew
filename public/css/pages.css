@@ -316,3 +316,9 @@
   outline: 0 !important;
   box-shadow: none !important;
 }
+/* FIX GRID TILE PETA */
+:root:not([data-theme=dark]) .leaflet-tile-pane{filter:none!important;}
+.leaflet-container{background:#e5e3df!important;}
+.leaflet-container img.leaflet-tile{max-width:none!important;max-height:none!important;width:257px!important;height:257px!important;border:0!important;outline:0!important;box-shadow:none!important;}
+:root:not([data-theme=dark]) .leaflet-container img.leaflet-tile{filter:brightness(1.06) contrast(1.04) saturate(1.1)!important;}
+
