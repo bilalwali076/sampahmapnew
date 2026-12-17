@@ -103,7 +103,7 @@
 const tpsLocations = @json($tps);
 window.API_AKHIRI = "{{ route('api.akhiri') }}";
 
-window.SM_ROLE = @json(auth() - > user() ? - > role);
+window.SM_ROLE = @json(auth()->user()?->role);
 window.API_MONITORING = "{{ route('api.monitoring') }}";
 window.SUPIR_TPS_IDS = @json($supirTpsIds ?? []);
 window.SUPIR_LAPORAN = @json($supirLaporan ?? []);
