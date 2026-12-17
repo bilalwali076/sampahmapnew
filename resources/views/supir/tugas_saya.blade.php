@@ -3,12 +3,10 @@
 @section('content')
 <main class="container page-wrap" style="padding: 14px 14px 100px; max-width: 780px; margin: 0 auto;">
 
-    {{-- 🔥 LOGIKA PENENTU TAB (DIPINDAH KE PALING ATAS) 🔥 --}}
     @php
     $isLaporanWarga = request()->routeIs('supir.tugas_laporan') || request()->routeIs('supir.dashboard');
     @endphp
 
-    {{-- 🔥 BANNER INFORMASI PROGRES SUPIR (HANYA MUNCUL DI TAB RUTIN) 🔥 --}}
     @if(!$isLaporanWarga)
     <div style="background: linear-gradient(135deg, #064E3B 0%, #059669 100%); color: #fff; padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 6px 16px rgba(5,150,105,0.2);">
         <div style="min-width: 0;">
@@ -26,7 +24,6 @@
         <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600;">{{ $tugas->count() }} aktif</span>
     </div>
     @endif
-    {{-- 🔥 AKHIR BANNER 🔥 --}}
 
     @if(session('success'))
     <div
@@ -48,9 +45,6 @@
     <!-- ISI KONTEN -->
     <div style="display: flex; flex-direction: column; gap: 10px;">
         @if($isLaporanWarga)
-        {{-- ========================================== --}}
-        {{-- TAMPILAN LAPORAN WARGA (LIST VIEW)       --}}
-        {{-- ========================================== --}}
         @forelse($tugas as $t)
         <div class="glass"
             style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; border-left: 4px solid #166534;">
@@ -82,35 +76,32 @@
                 </p>
             </div>
 
-            <!-- Tombol Aksi Kanan -->
-            <div style="display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; min-width: 120px;">
+            <!-- Tombol Aksi -->
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; width: 100%;">
 
-                {{-- Baris 1: Tombol Maps & Peta --}}
-                <div style="display: flex; gap: 5px;">
-                    @if($t->laporan)
-                    <a href="https://www.google.com/maps/dir/?api=1&destination={{ $t->laporan->latitude }},{{ $t->laporan->longitude }}"
-                        target="_blank" class="btn btn-primary btn-sm"
-                        style="flex: 1; padding: 4px 6px; font-size: 0.65rem; text-align: center;">🗺️ Maps</a>
+                {{-- Baris 1: Tombol Maps & Peta sejajar --}}
+                @if($t->laporan)
+                <a href="https://www.google.com/maps/dir/?api=1&destination={{ $t->laporan->latitude }},{{ $t->laporan->longitude }}"
+                    target="_blank" class="btn btn-primary btn-sm"
+                    style="flex: 1 1 calc(50% - 3px); padding: 6px 8px; font-size: 0.72rem; text-align: center; white-space: nowrap;">🗺️ Maps</a>
 
-                    <form action="{{ route('supir.mulai', $t->id) }}" method="POST" style="flex: 1; margin: 0;">
-                        @csrf
-                        <button type="submit" class="btn btn-ghost btn-sm"
-                            style="width: 100%; padding: 4px 6px; font-size: 0.65rem;">📍 Peta</button>
-                    </form>
-                    @endif
-                </div>
+                <form action="{{ route('supir.mulai', $t->id) }}" method="POST" style="flex: 1 1 calc(50% - 3px); margin: 0; display: flex;">
+                    @csrf
+                    <button type="submit" class="btn btn-ghost btn-sm"
+                        style="width: 100%; padding: 6px 8px; font-size: 0.72rem; white-space: nowrap;">📍 Peta</button>
+                </form>
+                @endif
 
-                {{-- Baris 2: Form Upload Foto --}}
+                {{-- Baris 2: Form Upload Foto — Pilih Foto & Selesai sejajar --}}
                 <form action="{{ route('supir.selesai', $t->id) }}" method="POST" enctype="multipart/form-data"
-                    style="margin: 0;">
+                    style="flex: 1 1 100%; margin: 0; display: flex; gap: 6px; align-items: stretch;">
                     @csrf
                     <input type="file" name="foto_bukti" accept="image/*" required style="display: none;"
                         id="file-{{ $t->id }}">
                     <label for="file-{{ $t->id }}" class="btn btn-ghost btn-sm"
-                        style="padding: 4px 8px; font-size: 0.65rem; width: 100%; cursor: pointer; display: block; text-align: center; margin-bottom: 4px;">📸
-                        Pilih Foto</label>
+                        style="flex: 1; padding: 6px 8px; font-size: 0.72rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; margin: 0; white-space: nowrap;">📸 Pilih Foto</label>
                     <button type="submit" class="btn btn-primary btn-sm"
-                        style="padding: 4px 8px; font-size: 0.65rem; width: 100%;">✅ Selesai</button>
+                        style="flex: 1; padding: 6px 8px; font-size: 0.72rem; white-space: nowrap;">✅ Selesai</button>
                 </form>
             </div>
         </div>
@@ -119,9 +110,6 @@
         @endforelse
 
         @else
-        {{-- ========================================== --}}
-        {{-- TAMPILAN TUGAS RUTIN (LIST VIEW)         --}}
-        {{-- ========================================== --}}
         @if($tpsRutin->count() > 0)
         @foreach($tpsRutin as $tps)
         <div class="glass"
@@ -176,15 +164,12 @@
 @push('js')
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    // Cek apakah user yang login adalah supir
     @if(Auth::check() && Auth::user()->role === 'supir')
 
     if (navigator.geolocation) {
-        // Minta izin lokasi
         navigator.geolocation.getCurrentPosition(function() {
             console.log("GPS diizinkan. Mulai mengirim lokasi...");
 
-            // Kirim lokasi tiap 5 detik
             setInterval(function() {
                 navigator.geolocation.getCurrentPosition(function(position) {
                     fetch("{{ route('api.tracking') }}", {
@@ -198,14 +183,14 @@ document.addEventListener("DOMContentLoaded", function() {
                             body: JSON.stringify({
                                 latitude: position.coords.latitude,
                                 longitude: position.coords.longitude,
-                                armada_id: 1 // Sesuaikan ID armada ini dengan ID milik supir
+                                armada_id: 1
                             })
                         })
                         .then(response => response.json())
                         .then(data => console.log("GPS terkirim:", data))
                         .catch(err => console.error("Gagal kirim GPS:", err));
                 });
-            }, 3000); // 3 detik
+            }, 3000);
 
         }, function(error) {
             console.warn("Izin GPS ditolak atau tidak tersedia:", error.message);
