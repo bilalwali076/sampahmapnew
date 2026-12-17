@@ -226,9 +226,52 @@
     }
     </style>
     @stack('css')
+<style id="sm-splash-style">
+#smSplash{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 38%,#065f46 0%,#052e16 68%,#02140a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#ecfdf5;font-family:system-ui,-apple-system,sans-serif;transition:opacity .55s ease,visibility .55s ease;overflow:hidden}
+#smSplash.sm-hide{opacity:0;visibility:hidden;pointer-events:none}
+.sm-splash-stage{position:relative;width:128px;height:128px;display:grid;place-items:center}
+.sm-splash-glow{position:absolute;inset:-18px;border-radius:40px;background:radial-gradient(circle,rgba(52,211,153,.35),transparent 68%);animation:smGlow 2.4s ease-in-out infinite}
+.sm-splash-bg{width:112px;height:112px;border-radius:28px;background:linear-gradient(145deg,#10b981,#047857);box-shadow:0 18px 42px rgba(16,185,129,.38);display:grid;place-items:center;transform:scale(.55);opacity:0;animation:smBgIn .8s cubic-bezier(.2,.8,.2,1) forwards}
+.sm-splash-svg{width:72px;height:72px;overflow:visible}
+.sm-splash-svg path,.sm-splash-svg circle{fill:none;stroke:#ecfdf5;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:260;stroke-dashoffset:260;animation:smDraw 1.35s cubic-bezier(.4,0,.2,1) forwards}
+.sm-splash-svg .sm-pin{animation-delay:.18s}
+.sm-splash-svg .sm-leaf{stroke:#bbf7d0;animation-delay:.62s}
+.sm-splash-svg .sm-vein{stroke:#bbf7d0;stroke-width:3;animation-delay:.86s}
+.sm-splash-svg .sm-dot{fill:#fde68a;stroke:none;opacity:0;animation:smDot .4s ease forwards;animation-delay:1.15s}
+.sm-splash-shine{position:absolute;inset:0;border-radius:28px;overflow:hidden;pointer-events:none}
+.sm-splash-shine::after{content:"";position:absolute;top:-40%;left:-80%;width:60%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:smShine 1.5s ease .95s forwards}
+.sm-splash-title{font-size:1.45rem;font-weight:800;letter-spacing:.4px;margin:6px 0 0;opacity:0;transform:translateY(10px);animation:smText .7s ease 1s forwards}
+.sm-splash-sub{font-size:.8rem;color:#a7f3d0;opacity:0;animation:smText .7s ease 1.2s forwards}
+.sm-splash-loading{font-size:.76rem;color:#6ee7b7;background:rgba(255,255,255,.08);border:1px solid rgba(110,231,183,.25);padding:6px 14px;border-radius:99px;opacity:0;animation:smHint 1s ease 1.5s forwards}
+@keyframes smBgIn{to{transform:scale(1);opacity:1}}
+@keyframes smDraw{to{stroke-dashoffset:0}}
+@keyframes smDot{to{opacity:1}}
+@keyframes smShine{to{left:130%}}
+@keyframes smGlow{0%,100%{opacity:.6;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes smText{to{opacity:1;transform:none}}
+@keyframes smHint{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sm-splash-glow,.sm-splash-shine::after{animation:none}.sm-splash-bg,.sm-splash-svg path,.sm-splash-svg circle,.sm-splash-svg .sm-dot,.sm-splash-title,.sm-splash-sub,.sm-splash-loading{animation:none;opacity:1;transform:none;stroke-dashoffset:0}}
+</style>
 </head>
 
 <body class="@yield('body_class')">
+<div id="smSplash" role="dialog" aria-label="Pembuka SampahMap">
+  <div class="sm-splash-stage">
+    <div class="sm-splash-glow"></div>
+    <div class="sm-splash-bg">
+      <svg class="sm-splash-svg" viewBox="0 0 64 64" aria-hidden="true">
+        <path class="sm-pin" d="M32 6C20.4 6 11 15.2 11 26.8 11 42.2 32 58 32 58s21-15.8 21-31.2C53 15.2 43.6 6 32 6z"/>
+        <path class="sm-leaf" d="M24 34c7-1 13-6 14-15-8 1-14 6-14 15z"/>
+        <path class="sm-vein" d="M24 34l8-8"/>
+        <circle class="sm-dot" cx="46" cy="16" r="2.6"/>
+      </svg>
+      <div class="sm-splash-shine"></div>
+    </div>
+  </div>
+  <h2 class="sm-splash-title">SampahMap Palembang</h2>
+  <div class="sm-splash-sub">Sistem Informasi Persampahan</div>
+  <div class="sm-splash-loading">Memuat aplikasi…</div>
+</div>
 
     <div class="app-layout">
         <!-- 🔥 SIDEBAR -->
@@ -826,6 +869,126 @@
     })();
     </script>
 
+<script id="sm-splash-script">
+(function(){
+  const splash = document.getElementById('smSplash');
+  if (!splash) return;
+
+  let jinglePlayed = false;
+
+  function playJingle(){
+    if (jinglePlayed) return;
+    try {
+      const audio = new Audio('/audio/intro.mp3');
+      audio.volume = 0.55;
+      let synthTried = false;
+
+      function runSynth(){
+        if (synthTried) return;
+        synthTried = true;
+        jinglePlayed = true;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = window.__smAudioCtx || (window.__smAudioCtx = new Ctx());
+        if (ctx.state === 'suspended') ctx.resume().catch(function(){});
+        const now = ctx.currentTime;
+        const pad = ctx.createOscillator();
+        const padGain = ctx.createGain();
+        pad.type = 'triangle';
+        pad.frequency.setValueAtTime(130.81, now);
+        padGain.gain.setValueAtTime(0.0001, now);
+        padGain.gain.exponentialRampToValueAtTime(0.04, now + 0.4);
+        padGain.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
+        pad.connect(padGain); padGain.connect(ctx.destination);
+        pad.start(now); pad.stop(now + 4.3);
+        const melody = [
+          [523.25, 0.00], [659.25, 0.18], [783.99, 0.36], [1046.50, 0.54],
+          [987.77, 0.80], [783.99, 1.00], [659.25, 1.20], [783.99, 1.40],
+          [1046.50, 1.65], [1318.51, 1.90], [1567.98, 2.15]
+        ];
+        melody.forEach(function(item){
+          const freq = item[0], t = now + item[1];
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.085, t + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.9);
+        });
+      }
+
+      audio.addEventListener('canplaythrough', function(){
+        audio.play().then(function(){ jinglePlayed = true; }).catch(runSynth);
+      }, { once: true });
+      audio.addEventListener('error', runSynth, { once: true });
+      audio.load();
+      // Coba putar langsung
+      const p = audio.play();
+      if (p && p.catch) p.catch(runSynth);
+      setTimeout(function(){ if (!jinglePlayed && audio.paused && audio.currentTime === 0) runSynth(); }, 500);
+    } catch(e){}
+  }
+
+  // Coba putar otomatis saat halaman dibuka
+  playJingle();
+
+  // Kalau diblokir browser, begitu ada sentuhan/klik/scroll pertama langsung bunyi
+  function unlockAudio(){
+    if (!jinglePlayed) playJingle();
+    window.removeEventListener('pointerdown', unlockAudio, true);
+    window.removeEventListener('touchstart', unlockAudio, true);
+    window.removeEventListener('click', unlockAudio, true);
+    window.removeEventListener('keydown', unlockAudio, true);
+    window.removeEventListener('scroll', unlockAudio, true);
+  }
+  window.addEventListener('pointerdown', unlockAudio, true);
+  window.addEventListener('touchstart', unlockAudio, true);
+  window.addEventListener('click', unlockAudio, true);
+  window.addEventListener('keydown', unlockAudio, true);
+  window.addEventListener('scroll', unlockAudio, { capture: true, passive: true });
+
+  let closed = false;
+  function closeSplash(){
+    if (closed) return;
+    closed = true;
+    splash.classList.add('sm-hide');
+    try { sessionStorage.setItem('sm_splash_seen', '1'); } catch(e){}
+    setTimeout(function(){ splash.remove(); }, 620);
+  }
+
+  const seen = (function(){ try { return sessionStorage.getItem('sm_splash_seen'); } catch(e){ return null; } })();
+  if (seen) {
+    splash.remove();
+  } else {
+    // Tutup otomatis setelah animasi logo selesai
+    setTimeout(closeSplash, 3000);
+  }
+
+  // Chime saat klik Masuk / Login
+  window.smPlayChime = function(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = window.__smAudioCtx || (window.__smAudioCtx = new Ctx());
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+      [880, 1108.73, 1318.51].forEach(function(f, i){
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + i * 0.07);
+        g.gain.setValueAtTime(0.0001, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.06, now + i * 0.07 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.35);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.4);
+      });
+    } catch(e){}
+  };
+})();
+</script>
 </body>
 
 </html>
