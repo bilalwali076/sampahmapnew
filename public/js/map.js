@@ -951,33 +951,33 @@ function updateNavigationPanel(status, distanceToNext = null, remainingMeters = 
   stopButton.textContent = "Akhiri navigasi";
   
   // 🔥 LOGIKA BARU: REDIRECT KE FORM UPLOAD
-  stopButton.addEventListener("click", function () {
-    stopButton.disabled = true;
-    stopButton.textContent = "Menyelesaikan...";
-    
-    // 1. Hapus rute di peta
-    fetch("/api/supir/akhiri-navigasi", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-        "Accept": "application/json"
-      }
-    }).finally(() => {
-      
-      // 2. Cek apakah ini tugas rutin atau laporan warga
-      const urlParams = new URLSearchParams(window.location.search);
-      const tpsId = urlParams.get('tps_id');
-      
-      if (tpsId) {
-          // Jika Tugas Rutin
-          window.location.href = `/supir/tugas-rutin/${tpsId}/selesai`;
-      } else {
-          // Jika Laporan Warga, lempar ke rute yang memicu redirect form
-          window.location.href = "/supir/tugas-laporan?selesai=1";
-      }
-    });
+ stopButton.addEventListener("click", function () {
+  if (window.SM_ROLE !== "supir") {
+    closeRoutePanel();
+    return;
+  }
+
+  stopButton.disabled = true;
+  stopButton.textContent = "Menyelesaikan...";
+
+  fetch("/api/supir/akhiri-navigasi", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+      "Accept": "application/json"
+    }
+  }).finally(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tpsId = urlParams.get('tps_id');
+    if (tpsId) {
+      window.location.href = `/supir/tugas-rutin/${tpsId}/selesai`;
+    } else {
+      window.location.href = "/supir/tugas-laporan?selesai=1";
+    }
   });
+});
+  
 
   panel.append(heading, instruction, stats, note, googleButton, stopButton);
   panel.classList.add("show");
