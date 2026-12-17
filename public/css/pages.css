@@ -176,7 +176,7 @@
   
   .page-peta:has(.nearest-section.sheet-open) .map-controls,
   .page-peta:has(.route-panel.show) .map-controls,
-  .page-peta:has(.search-results.show) .map-controls { display: none; }
+ /* .page-peta:has(.search-results.show) .map-page-head { visibility: hidden; } */
 
   .page-peta:has(.search-results.show) .map-page-head { visibility: hidden; }
   .page-peta .search-results {

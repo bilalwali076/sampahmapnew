@@ -103,7 +103,7 @@
 const tpsLocations = @json($tps);
 window.API_AKHIRI = "{{ route('api.akhiri') }}";
 
-window.SM_ROLE = @json(auth()->user()?->role);
+window.SM_ROLE = @json(auth() - > user() ? - > role);
 window.API_MONITORING = "{{ route('api.monitoring') }}";
 window.SUPIR_TPS_IDS = @json($supirTpsIds ?? []);
 window.SUPIR_LAPORAN = @json($supirLaporan ?? []);
@@ -120,6 +120,15 @@ document.addEventListener("DOMContentLoaded", function() {
         toggleBtn.setAttribute("aria-expanded", String(open));
         const head = box.closest(".map-page-head");
         if (head) head.classList.toggle("search-open", open);
+
+        if (!open) {
+            const res = box.querySelector("#searchResults");
+            if (res) {
+                res.classList.remove("show");
+                res.replaceChildren();
+            }
+        }
+
         if (open && input) input.focus();
     }
 
