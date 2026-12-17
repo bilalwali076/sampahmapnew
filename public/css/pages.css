@@ -110,12 +110,19 @@
     padding: 0 12px;
     pointer-events: none;
   }
-  .page-peta #layerChips {
+   .page-peta #layerChips {
     pointer-events: auto;
     margin: 0;
     padding: 2px 0 6px;
   }
   .page-peta #layerChips .chip { background: var(--glass-strong); box-shadow: var(--shadow-sm); }
+
+  /* 🔥 FIX: aktifkan kembali pointer-events untuk tombol & kotak pencarian */
+  .page-peta .map-page-head #toggleMapSearch,
+  .page-peta .map-page-head #mapSearchBox,
+  .page-peta .map-page-head #mapSearchBox * {
+    pointer-events: auto;
+  }
 
   /* Kontrol peta di kanan, di atas navigasi bawah */
   .page-peta .map-controls {
