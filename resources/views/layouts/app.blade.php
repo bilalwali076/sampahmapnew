@@ -226,7 +226,11 @@
     }
     </style>
     @stack('css')
+
+
+<script id="sm-splash-head">(function(){try{if(sessionStorage.getItem("sm_splash_seen")==="1"){document.documentElement.classList.add("sm-splash-seen");}}catch(e){}})();</script>
 <style id="sm-splash-style">
+html.sm-splash-seen #smSplash{display:none!important}
 #smSplash{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 38%,#065f46 0%,#052e16 68%,#02140a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#ecfdf5;font-family:system-ui,-apple-system,sans-serif;transition:opacity .55s ease,visibility .55s ease;overflow:hidden}
 #smSplash.sm-hide{opacity:0;visibility:hidden;pointer-events:none}
 .sm-splash-stage{position:relative;width:128px;height:128px;display:grid;place-items:center}
@@ -272,8 +276,7 @@
   <div class="sm-splash-sub">Sistem Informasi Persampahan</div>
   <div class="sm-splash-loading">Memuat aplikasi…</div>
 </div>
-
-    <div class="app-layout">
+<div class="app-layout">
         <!-- 🔥 SIDEBAR -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
@@ -869,124 +872,26 @@
     })();
     </script>
 
+
+
 <script id="sm-splash-script">
 (function(){
-  const splash = document.getElementById('smSplash');
-  if (!splash) return;
-
-  let jinglePlayed = false;
-
-  function playJingle(){
-    if (jinglePlayed) return;
-    try {
-      const audio = new Audio('/audio/intro.mp3');
-      audio.volume = 0.55;
-      let synthTried = false;
-
-      function runSynth(){
-        if (synthTried) return;
-        synthTried = true;
-        jinglePlayed = true;
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = window.__smAudioCtx || (window.__smAudioCtx = new Ctx());
-        if (ctx.state === 'suspended') ctx.resume().catch(function(){});
-        const now = ctx.currentTime;
-        const pad = ctx.createOscillator();
-        const padGain = ctx.createGain();
-        pad.type = 'triangle';
-        pad.frequency.setValueAtTime(130.81, now);
-        padGain.gain.setValueAtTime(0.0001, now);
-        padGain.gain.exponentialRampToValueAtTime(0.04, now + 0.4);
-        padGain.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
-        pad.connect(padGain); padGain.connect(ctx.destination);
-        pad.start(now); pad.stop(now + 4.3);
-        const melody = [
-          [523.25, 0.00], [659.25, 0.18], [783.99, 0.36], [1046.50, 0.54],
-          [987.77, 0.80], [783.99, 1.00], [659.25, 1.20], [783.99, 1.40],
-          [1046.50, 1.65], [1318.51, 1.90], [1567.98, 2.15]
-        ];
-        melody.forEach(function(item){
-          const freq = item[0], t = now + item[1];
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.085, t + 0.025);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
-          osc.connect(g); g.connect(ctx.destination);
-          osc.start(t); osc.stop(t + 0.9);
-        });
-      }
-
-      audio.addEventListener('canplaythrough', function(){
-        audio.play().then(function(){ jinglePlayed = true; }).catch(runSynth);
-      }, { once: true });
-      audio.addEventListener('error', runSynth, { once: true });
-      audio.load();
-      // Coba putar langsung
-      const p = audio.play();
-      if (p && p.catch) p.catch(runSynth);
-      setTimeout(function(){ if (!jinglePlayed && audio.paused && audio.currentTime === 0) runSynth(); }, 500);
-    } catch(e){}
-  }
-
-  // Coba putar otomatis saat halaman dibuka
-  playJingle();
-
-  // Kalau diblokir browser, begitu ada sentuhan/klik/scroll pertama langsung bunyi
-  function unlockAudio(){
-    if (!jinglePlayed) playJingle();
-    window.removeEventListener('pointerdown', unlockAudio, true);
-    window.removeEventListener('touchstart', unlockAudio, true);
-    window.removeEventListener('click', unlockAudio, true);
-    window.removeEventListener('keydown', unlockAudio, true);
-    window.removeEventListener('scroll', unlockAudio, true);
-  }
-  window.addEventListener('pointerdown', unlockAudio, true);
-  window.addEventListener('touchstart', unlockAudio, true);
-  window.addEventListener('click', unlockAudio, true);
-  window.addEventListener('keydown', unlockAudio, true);
-  window.addEventListener('scroll', unlockAudio, { capture: true, passive: true });
-
-  let closed = false;
-  function closeSplash(){
-    if (closed) return;
-    closed = true;
-    splash.classList.add('sm-hide');
-    try { sessionStorage.setItem('sm_splash_seen', '1'); } catch(e){}
-    setTimeout(function(){ splash.remove(); }, 620);
-  }
-
-  const seen = (function(){ try { return sessionStorage.getItem('sm_splash_seen'); } catch(e){ return null; } })();
-  if (seen) {
-    splash.remove();
-  } else {
-    // Tutup otomatis setelah animasi logo selesai
-    setTimeout(closeSplash, 3000);
-  }
-
-  // Chime saat klik Masuk / Login
-  window.smPlayChime = function(){
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = window.__smAudioCtx || (window.__smAudioCtx = new Ctx());
-      if (ctx.state === 'suspended') ctx.resume();
-      const now = ctx.currentTime;
-      [880, 1108.73, 1318.51].forEach(function(f, i){
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f, now + i * 0.07);
-        g.gain.setValueAtTime(0.0001, now + i * 0.07);
-        g.gain.exponentialRampToValueAtTime(0.06, now + i * 0.07 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.35);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.4);
-      });
-    } catch(e){}
-  };
+  const splash=document.getElementById("smSplash"); if(!splash)return;
+  let seen=false; try{seen=sessionStorage.getItem("sm_splash_seen")==="1";}catch(e){}
+  if(seen||document.documentElement.classList.contains("sm-splash-seen")){ splash.remove(); return; }
+  try{sessionStorage.setItem("sm_splash_seen","1");}catch(e){}
+  let closed=false,audioDone=false,audioObj=null,ctx=null;
+  function removeUnlock(){window.removeEventListener("pointerdown",onInteract,true);window.removeEventListener("touchstart",onInteract,true);window.removeEventListener("click",onInteract,true);window.removeEventListener("keydown",onInteract,true);}
+  function synth(){if(audioDone)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx)ctx=new C();const run=()=>{if(audioDone)return;audioDone=true;const now=ctx.currentTime;const pad=ctx.createOscillator(),pg=ctx.createGain();pad.type="triangle";pad.frequency.setValueAtTime(130.81,now);pg.gain.setValueAtTime(0.0001,now);pg.gain.exponentialRampToValueAtTime(0.04,now+0.4);pg.gain.exponentialRampToValueAtTime(0.0001,now+4.2);pad.connect(pg);pg.connect(ctx.destination);pad.start(now);pad.stop(now+4.3);const m=[[523.25,0],[659.25,0.18],[783.99,0.36],[1046.5,0.54],[987.77,0.8],[783.99,1],[659.25,1.2],[783.99,1.4],[1046.5,1.65],[1318.51,1.9],[1567.98,2.15]];m.forEach(it=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(it[0],now+it[1]);g.gain.setValueAtTime(0.0001,now+it[1]);g.gain.exponentialRampToValueAtTime(0.085,now+it[1]+0.025);g.gain.exponentialRampToValueAtTime(0.0001,now+it[1]+0.85);o.connect(g);g.connect(ctx.destination);o.start(now+it[1]);o.stop(now+it[1]+0.9);});}; if(ctx.state==="suspended")ctx.resume().then(run).catch(()=>{}); else run();}catch(e){}}
+  function tryPlay(){if(audioDone||closed)return;try{if(!audioObj){audioObj=new Audio("/audio/intro.mp3");audioObj.volume=0.6;}audioObj.currentTime=0;const p=audioObj.play();if(p&&p.then){p.then(()=>{audioDone=true;}).catch(()=>synth());}else synth();}catch(e){synth();}}
+  function closeSplash(){if(closed)return;closed=true;removeUnlock();audioDone=true;splash.classList.add("sm-hide");setTimeout(()=>splash.remove(),620);}
+  function onInteract(){if(closed)return;tryPlay();removeUnlock();setTimeout(closeSplash,150);}
+  tryPlay();
+  window.addEventListener("pointerdown",onInteract,true);
+  window.addEventListener("touchstart",onInteract,true);
+  window.addEventListener("click",onInteract,true);
+  window.addEventListener("keydown",onInteract,true);
+  setTimeout(closeSplash,3200);
 })();
 </script>
 </body>
