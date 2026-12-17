@@ -50,10 +50,17 @@
                     <span class="badge badge--diproses" style="font-size: 0.65rem; padding: 2px 6px;">Diangkut</span>
                     @elseif($l->status == 'selesai')
                     <span class="badge badge--selesai" style="font-size: 0.65rem; padding: 2px 6px;">Selesai</span>
+                    @elseif($l->status == 'dibatalkan')
+                    <span class="badge badge--tinggi" style="font-size: 0.65rem; padding: 2px 6px;">Dibatalkan</span>
                     @else
                     <span class="badge badge--tinggi" style="font-size: 0.65rem; padding: 2px 6px;">Ditolak</span>
                     @endif
                 </div>
+                @if($l->status == 'dibatalkan' && $l->alasan_penolakan)
+                <p style="font-size: 0.72rem; color: #991B1B; background: #FEE2E2; padding: 4px 8px; border-radius: 6px; margin: 4px 0 0 0;">
+                    Alasan: {{ $l->alasan_penolakan }}
+                </p>
+                @endif
             </div>
 
             <!-- Tombol Kanan -->
