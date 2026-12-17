@@ -297,3 +297,11 @@
   .page-peta .nearest-section p { margin: 0.4rem 0 0.6rem; font-size: 0.8125rem; }
   .page-peta .nearest-list { margin-top: 0.6rem; }
 }
+/* FIX: hilangkan celah grid antar tile Leaflet */
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
