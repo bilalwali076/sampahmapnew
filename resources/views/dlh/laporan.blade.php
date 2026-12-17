@@ -13,10 +13,27 @@
     </div>
     @endif
 
+    @if(session('error'))
+    <div style="background: var(--rose-soft); color: var(--rose-ink); padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.85rem;">
+        {{ session('error') }}
+    </div>
+    @endif
+
+    @if($errors->any())
+    <div style="background: var(--rose-soft); color: var(--rose-ink); padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.85rem;">
+        {{ $errors->first() }}
+    </div>
+    @endif
+
     <div style="display: flex; flex-direction: column; gap: 10px;">
         @forelse($laporan as $l)
+        @php
+            $isBatal = in_array($l->status, ['dibatalkan', 'ditolak']);
+            $borderColor = $l->status == 'pending' ? '#f59e0b' : ($l->status == 'diproses' ? '#3b82f6' : ($isBatal ? '#ef4444' : '#10b981'));
+            $badgeClass = $l->status == 'pending' ? 'menunggu' : ($l->status == 'diproses' ? 'diproses' : ($isBatal ? 'tinggi' : 'selesai'));
+        @endphp
         <article class="glass"
-            style="border-radius: 12px; padding: 12px; border-left: 4px solid {{ $l->status == 'pending' ? '#f59e0b' : ($l->status == 'diproses' ? '#3b82f6' : '#10b981') }};">
+            style="border-radius: 12px; padding: 12px; border-left: 4px solid {{ $borderColor }};">
             <div style="display: flex; align-items: flex-start; gap: 12px;">
                 <div style="flex: 0 0 56px; height: 56px; border-radius: 10px; overflow: hidden; background: #e5e7eb;">
                     @if($l->foto)
@@ -32,7 +49,7 @@
                         <h3 style="font-size: 0.92rem; margin: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {{ $l->jenis_laporan }}
                         </h3>
-                        <span class="badge badge--{{ $l->status == 'pending' ? 'menunggu' : ($l->status == 'diproses' ? 'diproses' : 'selesai') }}"
+                        <span class="badge badge--{{ $badgeClass }}"
                             style="font-size: 0.65rem; padding: 2px 8px; flex-shrink: 0;">
                             {{ ucfirst($l->status) }}
                         </span>
@@ -44,6 +61,12 @@
                     <small style="font-size: 0.7rem; color: var(--muted);">Pelapor: <strong>{{ $l->user->name ?? 'Anonim' }}</strong></small>
                 </div>
             </div>
+
+            @if($l->alasan_penolakan)
+            <p style="font-size: 0.74rem; color: #991B1B; background: #FEE2E2; padding: 6px 8px; border-radius: 6px; margin-top: 6px;">
+                Alasan: {{ $l->alasan_penolakan }}
+            </p>
+            @endif
 
             @if($l->status == 'pending')
             <form action="{{ route('dlh.assign', $l->id) }}" method="POST"
@@ -63,6 +86,20 @@
                 </select>
                 <button type="submit" class="btn btn-primary btn-sm" style="padding: 8px 14px; font-size: 0.78rem; border-radius: 8px; font-weight: 700;">Tugaskan</button>
             </form>
+            @endif
+
+            @if(in_array($l->status, ['pending', 'diproses']))
+            <details style="margin-top: 10px;">
+                <summary class="btn btn-danger btn-sm" style="display:inline-flex; cursor:pointer; padding:7px 12px; font-size:0.76rem; border-radius:8px; list-style:none;">
+                    Batalkan Laporan
+                </summary>
+                <form action="{{ route('dlh.batal', $l->id) }}" method="POST" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                    @csrf
+                    <textarea name="alasan" rows="2" required minlength="3" placeholder="Wajib isi alasan pembatalan..."
+                        style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); font-size:0.8rem;"></textarea>
+                    <button type="submit" class="btn btn-danger btn-sm" style="padding:7px 12px; font-size:0.76rem; border-radius:8px;">Konfirmasi Batalkan</button>
+                </form>
+            </details>
             @endif
         </article>
         @empty

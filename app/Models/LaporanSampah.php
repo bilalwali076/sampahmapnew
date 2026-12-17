@@ -10,12 +10,21 @@ class LaporanSampah extends Model
     use HasFactory;
 
     protected $table = 'laporan_sampah';
-    protected $fillable = [
-    'user_id', 'jenis_laporan', 'deskripsi', 'alamat', 'foto', 'latitude', 'longitude', 'status'
 
-];
-    
-    public function user() {
+    protected $fillable = [
+        'user_id',
+        'jenis_laporan',
+        'deskripsi',
+        'alamat',
+        'foto',
+        'latitude',
+        'longitude',
+        'status',
+        'alasan_penolakan',
+    ];
+
+    public function user()
+    {
         return $this->belongsTo(User::class, 'user_id');
     }
 }

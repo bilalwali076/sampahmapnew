@@ -90,6 +90,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [DlhController::class, 'dashboard'])->name('dlh.dashboard');
         Route::get('/laporan', [DlhController::class, 'laporanIndex'])->name('dlh.laporan');
         Route::post('/laporan/{laporan}/assign', [DlhController::class, 'assign'])->name('dlh.assign');
+        Route::post('/laporan/{laporan}/batal', [DlhController::class, 'batal'])->name('dlh.batal');
         Route::get('/monitoring', fn() => view('dlh.monitoring'))->name('dlh.monitoring');
         
         // Riwayat Rutin

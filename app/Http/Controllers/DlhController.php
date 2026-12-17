@@ -101,4 +101,30 @@ class DlhController extends Controller
 
         return view('dlh.riwayat_rutin', compact('riwayat'));
     }
+
+    // 4. Batalkan Laporan (wajib alasan)
+    public function batal(Request $request, LaporanSampah $laporan)
+    {
+        $request->validate([
+            'alasan' => 'required|string|min:3|max:1000',
+        ], [
+            'alasan.required' => 'Alasan pembatalan wajib diisi.',
+            'alasan.min' => 'Alasan terlalu singkat (minimal 3 karakter).',
+        ]);
+
+        if (in_array($laporan->status, ['selesai', 'dibatalkan'])) {
+            return back()->with('error', 'Laporan yang sudah selesai atau dibatalkan tidak dapat dibatalkan lagi.');
+        }
+
+        $laporan->update([
+            'status' => 'dibatalkan',
+            'alasan_penolakan' => $request->alasan,
+        ]);
+
+        Penugasan::where('laporan_id', $laporan->id)
+            ->whereIn('status_tugas', ['pending', 'diproses'])
+            ->update(['status_tugas' => 'batal']);
+
+        return back()->with('success', 'Laporan berhasil dibatalkan.');
+    }
 }
