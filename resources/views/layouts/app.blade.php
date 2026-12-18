@@ -371,7 +371,8 @@ html.sm-splash-seen #smSplash{display:none!important}
                     href="{{ route('peta') }}"><svg class="i">
                         <use href="#i-map" />
                     </svg> Peta</a>
-                <a class="sidebar-link" href="#"><svg class="i">
+                <a class="sidebar-link {{ request()->routeIs('supir.riwayat_tugas') ? 'is-active' : '' }}"
+                    href="{{ route('supir.riwayat_tugas') }}"><svg class="i">
                         <use href="#i-book" />
                     </svg> Riwayat Tugas</a>                <a class="sidebar-link {{ request()->routeIs('panduan') ? 'is-active' : '' }}"
                     href="{{ route('panduan') }}"><svg class="i">

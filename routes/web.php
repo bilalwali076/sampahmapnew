@@ -1,5 +1,8 @@
 <?php
 
+// =========================================================================
+// 0. IMPORT CONTROLLER, FACADES, & MODEL
+// =========================================================================
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\LaporanController;
@@ -14,16 +17,21 @@ use App\Models\Penugasan;
 use App\Models\LokasiArmada;
 use App\Models\Armada;
 
-// ==========================================
-// RUTE PUBLIK
-// ==========================================
+
+// =========================================================================
+// 1. HALAMAN PUBLIK (Bisa diakses siapa saja tanpa login)
+// =========================================================================
 Route::get('/', [PageController::class, 'index'])->name('beranda');
 Route::get('/peta', [PageController::class, 'peta'])->name('peta');
 Route::get('/edukasi', [PageController::class, 'edukasi'])->name('edukasi');
 Route::get('/tentang', [PageController::class, 'tentang'])->name('tentang');
 Route::get('/panduan', fn () => view('panduan'))->name('panduan');
 
-// API JSON Publik: Sinkronisasi realtime 3 detik untuk Peta & Beranda
+
+// =========================================================================
+// 2. API PUBLIK / PETA LIVE
+// Mengambil titik TPS, statistik laporan, & posisi armada (khusus jika login DLH)
+// =========================================================================
 Route::get('/api/live-peta', function () {
     $tpsRows = \App\Models\Tps::whereNotNull('latitude')->whereNotNull('longitude')->get();
     $tps = $tpsRows->map(fn ($item) => [
@@ -67,11 +75,15 @@ $armada = $isDlh
     ]);
 })->name('api.live_peta');
 
-// ==========================================
-// RUTE SETELAH LOGIN
-// ==========================================
+
+// =========================================================================
+// 3. AREA WAJIB LOGIN (Semua Role: Warga, DLH, Supir)
+// =========================================================================
 Route::middleware('auth')->group(function () {
 
+    // ---------------------------------------------------------------------
+    // 3A. UMUM: Dashboard Utama & Pengaturan Profil Akun
+    // ---------------------------------------------------------------------
     Route::get('/dashboard', fn() => view('dashboard'))->name('dashboard');
 
     // Profil
@@ -79,25 +91,35 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // ---------------------------------------------------------------------
+    // 3B. ROLE WARGA: Pelaporan Sampah & Riwayat Laporan
+    // ---------------------------------------------------------------------
     // Lapor (Warga)
     Route::get('/lapor', [LaporanController::class, 'create'])->name('lapor');
     Route::post('/lapor', [LaporanController::class, 'store'])->name('lapor.store');
     Route::get('/riwayat', [LaporanController::class, 'riwayat'])->name('riwayat');
 
+    // ---------------------------------------------------------------------
+    // 3C. ROLE DLH (ADMIN): Manajemen Laporan, Armada, User, TPS, & Zona
+    // Prefix URL: /dlh/...
+    // ---------------------------------------------------------------------
     // ==========================================
     // DLH
     // ==========================================
     Route::middleware('role:dlh')->prefix('dlh')->group(function () {
+        // Ringkasan & Pengelolaan Laporan Warga (Tugaskan Supir / Tolak)
         Route::get('/dashboard', [DlhController::class, 'dashboard'])->name('dlh.dashboard');
         Route::get('/laporan', [DlhController::class, 'laporanIndex'])->name('dlh.laporan');
         Route::post('/laporan/{laporan}/assign', [DlhController::class, 'assign'])->name('dlh.assign');
         Route::post('/laporan/{laporan}/batal', [DlhController::class, 'batal'])->name('dlh.batal');
+
+        // Peta Monitoring Live Armada
         Route::get('/monitoring', fn() => view('dlh.monitoring'))->name('dlh.monitoring');
         
         // Riwayat Rutin
         Route::get('/riwayat-rutin', [DlhController::class, 'riwayatRutin'])->name('dlh.riwayat_rutin');
         
-        // 🔥 Manajemen User
+        // 🔥 Manajemen User (Lihat, Tambah, Ubah Role)
         Route::get('/users', [UserManagementController::class, 'index'])->name('dlh.users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('dlh.users.store');
         Route::post('/users/{user}/role', [UserManagementController::class, 'updateRole'])->name('dlh.users.update_role');
@@ -107,12 +129,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/tps/store-batch', [TpsController::class, 'storeBatch'])->name('dlh.tps.store_batch');
         Route::delete('/tps/{tps}', [TpsController::class, 'destroy'])->name('dlh.tps.destroy'); // 🔥 RUTE HAPUS TPS
         
-        // Kelola Zona
+        // Kelola Zona (Atur wilayah kerja supir)
         Route::get('/kelola-zona', [DlhController::class, 'kelolaZona'])->name('dlh.kelola_zona');
        Route::post('/kelola-zona/{id}', [DlhController::class, 'updateZona'])->name('dlh.update_zona');
         
     });
 
+    // ---------------------------------------------------------------------
+    // 3D. API KHUSUS DLH: Data Real-Time Monitoring Peta
+    // Mengambil posisi supir online, tujuan aktif, laporan pending, & semua TPS
+    // ---------------------------------------------------------------------
     // API JSON: Data Armada untuk Peta DLH
     Route::middleware('role:dlh')->get('/api/monitoring', function () {
         $lokasi = LokasiArmada::with(['armada', 'supir'])
@@ -182,27 +208,39 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('api.monitoring');
 
-    // ==========================================
-    // SUPIR
-    // ==========================================
+    // ---------------------------------------------------------------------
+    // 3E. ROLE SUPIR: Eksekusi Tugas Rutin TPS & Tugas Laporan Warga
+    // Prefix URL: /supir/... | Prefix Nama: supir....
+    // ---------------------------------------------------------------------
     Route::middleware('role:supir')->prefix('supir')->name('supir.')->group(function () {
+        // Daftar Tugas (Dashboard, Rutin TPS, Laporan Warga)
         Route::get('/dashboard', [SupirController::class, 'tugasRutin'])->name('dashboard');
         Route::get('/tugas-rutin', [SupirController::class, 'tugasRutin'])->name('tugas_rutin');
         Route::get('/tugas-laporan', [SupirController::class, 'tugasLaporan'])->name('tugas_laporan');
+        Route::get('/riwayat-tugas', [SupirController::class, 'riwayatTugas'])->name('riwayat_tugas');
         
+        // Aksi Cepat Status Penugasan (Mulai, Selesai, Batal)
         Route::post('/tugas/{penugasan}/selesai', [SupirController::class, 'selesai'])->name('selesai');
         Route::post('/tugas/{penugasan}/mulai', [SupirController::class, 'mulai'])->name('mulai');
         Route::post('/tugas/{penugasan}/batal', [SupirController::class, 'batal'])->name('batal');
         
+        // Penyelesaian Tugas Rutin TPS (Form & Upload Bukti)
         Route::get('/tugas-rutin/{tps}/selesai', [SupirController::class, 'formSelesaiRutin'])->name('form_rutin');
         Route::post('/tugas-rutin/{tps}/selesai', [SupirController::class, 'selesaiRutin'])->name('selesai_rutin');
+
+        // Penyelesaian Tugas Laporan Warga (Dari Peta / Form Bukti)
         Route::post('/peta/selesai-navigasi/{penugasan}', [SupirController::class, 'selesaiDariPeta'])->name('supir.selesai_dari_peta');
                 Route::get('/laporan/{penugasan}/selesai', [SupirController::class, 'formSelesaiLaporan'])->name('form_selesai_laporan');
         Route::post('/laporan/{penugasan}/selesai', [SupirController::class, 'selesaiLaporan'])->name('selesai_laporan');
         
     });
 
+    // ---------------------------------------------------------------------
+    // 3F. API KHUSUS SUPIR: GPS Tracking, Navigasi, & Status Online
+    // Dipanggil oleh JavaScript di halaman Supir secara background (AJAX/Fetch)
+    // ---------------------------------------------------------------------
     // API Supir (Tracking, dll)
+    // 1) Update koordinat GPS supir secara berkala
     Route::middleware('role:supir')->post('/api/tracking', function (Request $request) {
         try {
             $supir_id = Auth::id();
@@ -220,6 +258,7 @@ Route::middleware('auth')->group(function () {
         }
     })->name('api.tracking');
 
+    // 2) Set titik tujuan navigasi TPS rutin yang sedang dituju supir
     Route::middleware('role:supir')->post('/api/supir/set-tujuan', function (Request $request) {
         $updated = LokasiArmada::where('supir_id', Auth::id())->update([
             'nama_tujuan' => $request->nama_tujuan,
@@ -229,6 +268,7 @@ Route::middleware('auth')->group(function () {
         return response()->json(['success' => $updated > 0]);
     })->name('api.set_tujuan');
 
+    // 3) Akhiri navigasi & reset tujuan (batalkan penugasan yang sedang diproses)
     Route::middleware('role:supir')->post('/api/supir/akhiri-navigasi', function () {
         $penugasan = Penugasan::where('supir_id', Auth::id())->where('status_tugas', 'diproses')->first();
         if ($penugasan) $penugasan->update(['status_tugas' => 'batal']);
@@ -236,6 +276,7 @@ Route::middleware('auth')->group(function () {
         return response()->json(['success' => true]);
     })->name('api.akhiri');
 
+    // 4) Switch status supir Online / Offline (agar tampil/hilang di peta DLH)
     Route::middleware('role:supir')->post('/api/supir/toggle-online', function () {
         $user = Auth::user();
         $user->is_online = !$user->is_online;
@@ -244,4 +285,8 @@ Route::middleware('auth')->group(function () {
     })->name('api.toggle_online');
 });
 
+
+// =========================================================================
+// 4. AUTENTIKASI (Login, Register, Logout, Lupa Password dari Breeze/Auth)
+// =========================================================================
 require __DIR__.'/auth.php';

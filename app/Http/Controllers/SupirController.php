@@ -232,4 +232,26 @@ class SupirController extends Controller
 
         return redirect()->route('supir.tugas_rutin')->with('success', 'Tugas rutin di ' . $tps->nama . ' berhasil diselesaikan!');
     }
+
+    // 9. Halaman Riwayat Tugas Supir (Dipisah: Riwayat Tugas Warga & Riwayat Tugas Rutin)
+    public function riwayatTugas()
+    {
+        $supirId = Auth::id();
+
+        $riwayatWarga = Penugasan::with(['laporan', 'armada'])
+            ->where('supir_id', $supirId)
+            ->where('status_tugas', 'selesai')
+            ->whereNotNull('laporan_id')
+            ->latest()
+            ->get();
+
+        $riwayatRutin = Penugasan::with(['jadwalRutin.tps', 'armada'])
+            ->where('supir_id', $supirId)
+            ->where('status_tugas', 'selesai')
+            ->whereNotNull('jadwal_rutin_id')
+            ->latest()
+            ->get();
+
+        return view('supir.riwayat_tugas', compact('riwayatWarga', 'riwayatRutin'));
+    }
 }
